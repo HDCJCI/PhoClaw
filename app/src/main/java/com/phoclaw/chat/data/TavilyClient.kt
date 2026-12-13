@@ -43,6 +43,7 @@ class TavilyClient {
     )
 
     private val client: OkHttpClient = OkHttpClient.Builder()
+        .proxySelector(ProxyHub.selector)
         .connectTimeout(20, TimeUnit.SECONDS)
         // 搜索是同步的一次性请求，不是流式，所以给读超时。
         // 但不能太短：advanced 深度 + 慢站点时 10 秒会误杀

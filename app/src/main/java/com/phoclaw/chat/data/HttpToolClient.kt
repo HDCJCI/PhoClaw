@@ -49,6 +49,7 @@ class HttpToolClient {
     )
 
     private val client: OkHttpClient = OkHttpClient.Builder()
+        .proxySelector(ProxyHub.selector)
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(45, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)

@@ -399,6 +399,58 @@ class CredentialStore(context: Context) {
             .putInt(KEY_KEEP_RECENT, value.coerceIn(MIN_KEEP_RECENT, MAX_KEEP_RECENT))
             .apply()
 
+    // ------------------------------------------------------------ 网络代理
+
+    /**
+     * 出站请求的代理策略。
+     *
+     * 默认「跟随系统」，也就是 Android 的原生行为 —— 没配过的人感受不到任何变化。
+     *
+     * 手动代理存在的理由只有一个：VPN。手机上多数代理工具只开 TUN，不注册
+     * HTTP 代理，应用读到的系统代理是空的，于是直连出去，再由 VPN 的分流规则
+     * 决定去哪。规则把请求送错了地方，应用这一侧没有任何旋钮能干预 ——
+     * 表现就是「一开 VPN 就连不上」。
+     */
+    var proxyConfig: ProxyConfig
+        get() {
+            val mode = when (prefs.getString(KEY_PROXY_MODE, null)) {
+                "direct" -> ProxyConfig.Mode.DIRECT
+                "manual" -> ProxyConfig.Mode.MANUAL
+                else -> ProxyConfig.Mode.SYSTEM
+            }
+            val protocol = if (prefs.getString(KEY_PROXY_PROTOCOL, null) == "socks") {
+                ProxyConfig.Protocol.SOCKS
+            } else {
+                ProxyConfig.Protocol.HTTP
+            }
+            return ProxyConfig(
+                mode = mode,
+                protocol = protocol,
+                host = prefs.getString(KEY_PROXY_HOST, "").orEmpty(),
+                port = prefs.getInt(KEY_PROXY_PORT, 0),
+            )
+        }
+        set(value) {
+            prefs.edit()
+                .putString(
+                    KEY_PROXY_MODE,
+                    when (value.mode) {
+                        ProxyConfig.Mode.DIRECT -> "direct"
+                        ProxyConfig.Mode.MANUAL -> "manual"
+                        ProxyConfig.Mode.SYSTEM -> "system"
+                    }
+                )
+                .putString(
+                    KEY_PROXY_PROTOCOL,
+                    if (value.protocol == ProxyConfig.Protocol.SOCKS) "socks" else "http"
+                )
+                .putString(KEY_PROXY_HOST, value.host)
+                .putInt(KEY_PROXY_PORT, value.port)
+                .apply()
+            // 写完立即生效：六个客户端共用这一个选择器，不必重建
+            ProxyHub.update(value)
+        }
+
     val isConfigured: Boolean get() = apiKey.isNotBlank()
 
     // ------------------------------------------------------------ 备份与迁移
@@ -491,6 +543,10 @@ class CredentialStore(context: Context) {
         private const val KEY_MEMORY_ENABLED = "memory_enabled"
         private const val KEY_AUTO_COMPRESS = "auto_compress"
         private const val KEY_KEEP_RECENT = "keep_recent"
+        private const val KEY_PROXY_MODE = "proxy_mode"
+        private const val KEY_PROXY_PROTOCOL = "proxy_protocol"
+        private const val KEY_PROXY_HOST = "proxy_host"
+        private const val KEY_PROXY_PORT = "proxy_port"
 
         const val DEFAULT_BASE_URL = "https://api.deepseek.com"
         const val DEFAULT_MODEL = "deepseek-chat"

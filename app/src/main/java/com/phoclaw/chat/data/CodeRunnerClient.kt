@@ -39,6 +39,7 @@ import java.util.concurrent.TimeUnit
  */
 class CodeRunnerClient(
     private val client: OkHttpClient = OkHttpClient.Builder()
+        .proxySelector(ProxyHub.selector)
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(90, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)

@@ -85,6 +85,7 @@ sealed interface StreamEvent {
 class LlmClient {
 
     private val client: OkHttpClient = OkHttpClient.Builder()
+        .proxySelector(ProxyHub.selector)
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(0, TimeUnit.MILLISECONDS)   // 流式响应不设读超时
         // 带附件的请求体可能有好几 MB（Base64 后还要再涨 33%），
@@ -412,9 +413,15 @@ class LlmClient {
                 "找不到 $target 这个地址。\n" +
                         "检查域名拼写，或者手机当前网络能不能解析它（公司网络、校园网经常拦）。"
 
-            is java.net.SocketTimeoutException ->
-                "连接 $target 超时。\n" +
-                        "如果地址是内网 IP，确认手机和电脑在同一个 Wi-Fi。"
+            is java.net.SocketTimeoutException -> buildString {
+                append("连接 $target 超时。\n")
+                append("如果地址是内网 IP，确认手机和电脑在同一个 Wi-Fi。")
+                // VPN 是这类超时最常见的原因：请求被分流规则送去了一个
+                // 到不了目标的节点，而应用侧看起来只是「超时」
+                if (ProxyHub.snapshot().mode == ProxyConfig.Mode.SYSTEM) {
+                    append("\n如果开着 VPN 或代理，可能是分流规则把它带偏了 —— 去「设置 → 网络与代理」试一下手动指定。")
+                }
+            }
 
             is java.net.ConnectException -> buildString {
                 append("连不上 $target。\n")
@@ -432,8 +439,15 @@ class LlmClient {
                                     "2. 服务监听的是 0.0.0.0 而不是 127.0.0.1（只监听本机时外部连不进来）\n" +
                                     "3. 电脑防火墙放行了这个端口，手机和电脑在同一个 Wi-Fi"
                         )
-                    else ->
+                    else -> {
                         append("确认地址、端口没写错，以及手机能正常上网。")
+                        if (ProxyHub.snapshot().mode == ProxyConfig.Mode.SYSTEM) {
+                            append(
+                                "\n开着 VPN 的话，多半是分流规则把它送去了连不通的节点 —— " +
+                                        "去「设置 → 网络与代理」切成直连试试。"
+                            )
+                        }
+                    }
                 }
             }
 

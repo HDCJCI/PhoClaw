@@ -3,7 +3,9 @@ package com.phoclaw.chat
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -24,10 +26,15 @@ import com.phoclaw.chat.data.CredentialStore
 import com.phoclaw.chat.data.DeviceEnv
 import com.phoclaw.chat.data.MemoryStore
 import com.phoclaw.chat.data.ModelProfile
+import com.phoclaw.chat.data.ProxyConfig
 import com.phoclaw.chat.util.BaseUrlHint
 import com.phoclaw.chat.util.SystemPromptBuilder
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.InetSocketAddress
+import java.net.Socket
 
 /*
  * 设置页的各个二级页面。
@@ -1120,5 +1127,245 @@ private fun DataFlow(title: String, target: String, detail: String) {
             lineHeight = 16.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+// ------------------------------------------------------------------ 网络与代理
+
+/**
+ * 代理设置页。
+ *
+ * 只在「手动」模式下才需要落盘保存 —— 另外两项是即时生效的开关，
+ * 点一下就该立刻改变之后发出的每一个请求。
+ */
+@Composable
+internal fun NetworkSettingsPage(
+    vm: MainViewModel,
+    snackbarHost: SnackbarHostState,
+    scope: CoroutineScope,
+    onBack: () -> Unit
+) {
+    val store = vm.credentialStore
+    // 已生效的那一份。保存成功后要跟着变，否则底部那行「当前生效」永远停在进页面时的值
+    var applied by remember { mutableStateOf(store.proxyConfig) }
+
+    // 界面上选中的是哪一个：和「已生效」分开，因为点了手动但地址还没填完时，
+    // 不应该把一条坏配置写进去
+    var selected by remember { mutableStateOf(applied.mode) }
+    var addressText by remember {
+        // 回显必须带协议前缀。只写 host:port 的话，用户点一次保存，
+        // SOCKS5 就会被重新解析成 HTTP —— 静默改协议，比报错难查得多
+        mutableStateOf(
+            when {
+                !applied.isReady -> ""
+                applied.protocol == ProxyConfig.Protocol.SOCKS ->
+                    "socks5://${applied.host}:${applied.port}"
+                else -> "${applied.host}:${applied.port}"
+            }
+        )
+    }
+    var error by remember { mutableStateOf<String?>(null) }
+    var testing by remember { mutableStateOf(false) }
+    var testLine by remember { mutableStateOf<String?>(null) }
+
+    fun apply(next: ProxyConfig) {
+        val problem = next.validate()
+        if (problem != null) {
+            error = problem
+            return
+        }
+        error = null
+        store.proxyConfig = next          // setter 内部会同步 ProxyHub
+        applied = next
+        scope.launch { snackbarHost.showSnackbar("已切换为「${next.describe()}」") }
+    }
+
+    SettingsPageScaffold(
+        title = "网络与代理",
+        onBack = onBack,
+        snackbarHost = snackbarHost,
+        bottomBar = {
+            if (selected == ProxyConfig.Mode.MANUAL) {
+                Button(
+                    onClick = {
+                        val parsed = ProxyConfig.parse(addressText)
+                        if (parsed == null) {
+                            error = "地址看不懂。写成 127.0.0.1:7890 这样；SOCKS5 就写 socks5://127.0.0.1:7891"
+                        } else {
+                            val (protocol, host, port) = parsed
+                            apply(ProxyConfig(ProxyConfig.Mode.MANUAL, protocol, host, port))
+                            addressText = if (protocol == ProxyConfig.Protocol.SOCKS) {
+                                "socks5://$host:$port"
+                            } else {
+                                "$host:$port"
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("保存并应用") }
+            }
+        }
+    ) {
+        HintText(
+            "手机上的 VPN 多数只开虚拟网卡（TUN），不会告诉应用「有个代理可用」。" +
+                "应用照系统设置直连出去，再由 VPN 的分流规则决定走哪条线 —— " +
+                "规则把请求送到了一个连不通的节点，表现就是「一开 VPN 就连不上」。\n\n" +
+                "这里指定代理后，对话、搜索、抓网页全部走它，绕开 VPN 的分流判断。"
+        )
+
+        ProxyModeRow(
+            title = "跟随系统",
+            subtitle = "默认。系统里配了代理就用，没配就直连",
+            selected = selected == ProxyConfig.Mode.SYSTEM,
+            onClick = {
+                selected = ProxyConfig.Mode.SYSTEM
+                error = null
+                apply(ProxyConfig(ProxyConfig.Mode.SYSTEM))
+            }
+        )
+        ProxyModeRow(
+            title = "直连",
+            subtitle = "无视系统代理。挂着 VPN 但不想让它插手时用",
+            selected = selected == ProxyConfig.Mode.DIRECT,
+            onClick = {
+                selected = ProxyConfig.Mode.DIRECT
+                error = null
+                apply(ProxyConfig(ProxyConfig.Mode.DIRECT))
+            }
+        )
+        ProxyModeRow(
+            title = "手动指定",
+            subtitle = "填代理软件监听的地址，HTTP 或 SOCKS5 都行",
+            selected = selected == ProxyConfig.Mode.MANUAL,
+            onClick = {
+                selected = ProxyConfig.Mode.MANUAL
+                error = null
+                testLine = null
+            }
+        )
+
+        if (selected == ProxyConfig.Mode.MANUAL) {
+            Spacer(Modifier.height(4.dp))
+            OutlinedTextField(
+                value = addressText,
+                onValueChange = {
+                    addressText = it
+                    error = null
+                    testLine = null
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("代理地址") },
+                placeholder = { Text("127.0.0.1:7890") },
+                singleLine = true,
+                isError = error != null,
+                supportingText = {
+                    Text(
+                        error ?: "Clash 一般是 7890，v2rayNG 的 HTTP 端口常是 10809。SOCKS5 写 socks5:// 开头"
+                    )
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+            )
+
+            OutlinedButton(
+                onClick = {
+                    val parsed = ProxyConfig.parse(addressText)
+                    if (parsed == null) {
+                        testLine = "地址还没填对，先补成 主机:端口"
+                        return@OutlinedButton
+                    }
+                    testing = true
+                    testLine = null
+                    scope.launch {
+                        val (_, host, port) = parsed
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching {
+                                val start = System.currentTimeMillis()
+                                Socket().use { socket ->
+                                    socket.connect(InetSocketAddress(host, port), 2500)
+                                }
+                                System.currentTimeMillis() - start
+                            }
+                        }
+                        testLine = result.fold(
+                            onSuccess = { "端口通了，握手 $it ms。点下面的按钮保存后生效" },
+                            onFailure = {
+                                "连不上 ${host}:$port（${it.message ?: it.javaClass.simpleName}）。" +
+                                    "确认代理软件在跑，端口没写错"
+                            }
+                        )
+                        testing = false
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !testing
+            ) {
+                if (testing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("连接中…")
+                } else {
+                    Text("测一下这个端口")
+                }
+            }
+
+            testLine?.let {
+                Text(
+                    it,
+                    fontSize = 12.sp,
+                    color = if (it.startsWith("端口通了")) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    },
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        Text(
+            "当前生效：${applied.describe()}",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+
+        Text(
+            "改错了不影响对话记录，切回「跟随系统」就恢复原样。",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun ProxyModeRow(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Column(Modifier.padding(start = 4.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }

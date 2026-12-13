@@ -49,6 +49,7 @@ class WebFetchClient {
     )
 
     private val client: OkHttpClient = OkHttpClient.Builder()
+        .proxySelector(ProxyHub.selector)
         .connectTimeout(20, TimeUnit.SECONDS)
         // 网页抓取比搜索慢：有些站点响应本身就得好几秒，
         // advanced 深度下服务端最长可能等 30 秒，客户端要留出余量

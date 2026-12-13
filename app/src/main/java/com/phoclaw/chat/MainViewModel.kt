@@ -23,6 +23,7 @@ import com.phoclaw.chat.data.CredentialStore
 import com.phoclaw.chat.data.DeviceEnv
 import com.phoclaw.chat.data.FileChange
 import com.phoclaw.chat.data.LlmClient
+import com.phoclaw.chat.data.ProxyHub
 import com.phoclaw.chat.data.MemoryStore
 import com.phoclaw.chat.data.ModelProfile
 import com.phoclaw.chat.data.PendingAttachment
@@ -140,7 +141,13 @@ data class ChatUiState(
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
-    private val credentials = CredentialStore(app)
+    /**
+     * 代理策略在任何网络客户端之前装好。
+     *
+     * `ProxyHub` 是全局单例，客户端手里的 OkHttpClient 都挂着一个动态选择器，
+     * 所以这里只需要在最开始灌一次初值，之后改设置会自己同步。
+     */
+    private val credentials = CredentialStore(app).also { ProxyHub.update(it.proxyConfig) }
     private val workspace = WorkspaceRepository(app)
     private val llm = LlmClient()
     private val conversations = ConversationStore(app)

@@ -671,6 +671,7 @@ private object ImageCache {
 private object ImageLoader {
     private val client by lazy {
         okhttp3.OkHttpClient.Builder()
+            .proxySelector(com.phoclaw.chat.data.ProxyHub.selector)
             .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(25, java.util.concurrent.TimeUnit.SECONDS)
             // 跟随重定向，很多图床会用 302 跳转

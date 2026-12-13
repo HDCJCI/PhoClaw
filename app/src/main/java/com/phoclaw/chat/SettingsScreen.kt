@@ -41,6 +41,7 @@ import com.phoclaw.chat.data.DeviceEnv
 internal enum class SettingsPage(val title: String) {
     HOME("设置"),
     MODEL("模型与连接"),
+    NETWORK("网络与代理"),
     CONTEXT("上下文压缩"),
     PROMPT("系统提示词"),
     TOOLS("工具与权限"),
@@ -106,6 +107,7 @@ fun SettingsScreen(vm: MainViewModel) {
             SettingsPage.MODEL -> ModelSettingsPage(vm, snackbarHost, scope, back)
             SettingsPage.CONTEXT -> ContextSettingsPage(vm, snackbarHost, back)
             SettingsPage.PROMPT -> PromptSettingsPage(vm, snackbarHost, back)
+            SettingsPage.NETWORK -> NetworkSettingsPage(vm, snackbarHost, scope, back)
             SettingsPage.TOOLS -> ToolSettingsPage(vm, snackbarHost, scope, back)
             SettingsPage.MEMORY -> MemorySettingsPage(vm, snackbarHost, scope, back)
             SettingsPage.BACKUP -> BackupSettingsPage(snackbarHost, scope, back)
@@ -169,6 +171,15 @@ private fun SettingsHome(
                             ?: "还没有可用的档案",
                         warning = current?.isConfigured != true,
                         onClick = { onOpen(SettingsPage.MODEL) }
+                    )
+                    EntryDivider()
+                    SettingsEntry(
+                        icon = Icons.Default.Router,
+                        title = "网络与代理",
+                        // 读一次就够：proxyConfig 每取一次都要解密三个键，
+                        // 放进重组里会变成每帧解密
+                        subtitle = remember { store.proxyConfig.describe() },
+                        onClick = { onOpen(SettingsPage.NETWORK) }
                     )
                     EntryDivider()
                     SettingsEntry(
