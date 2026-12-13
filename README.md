@@ -6,8 +6,7 @@
 
 **中文** · [English](README.en.md) · [更新日志](CHANGELOG.md) · [下载](https://github.com/HDCJCI/PhoClaw/releases)
 
-> 名字致敬 **OpenClaw**（那条「蜕壳成长」的太空龙虾 🦞）。本项目为独立实现，
-> 图标取自 OpenClaw 官方素材。
+> 名字致敬 **OpenClaw**（那条「蜕壳成长」的太空龙虾 🦞）。本项目为独立实现，图标自绘。
 >
 > 它**不包含任何硬件连接、蓝牙/WiFi 配网、元件控制功能**——只有两件事：
 > **写代码** 和 **聊天**。
@@ -16,13 +15,13 @@
 
 ## 版本历史
 
-只列最近三个版本，完整记录见 **[CHANGELOG.md](CHANGELOG.md)**（23 个版本，按新增 / 修复 / 变更分类）。
+只列最近三个版本，完整记录见 **[CHANGELOG.md](CHANGELOG.md)**（27 个版本，按新增 / 修复 / 变更分类）。
 
 | 版本 | versionCode | 变更 |
 |---|---|---|
-| **2.0.0** | 25 | **改一行只发一行**：新增 `edit` 指令（`--- 查找` / `--- 替换` 两段式，唯一匹配硬约束，缩进容错）；每轮改动显示红绿 diff 卡片并可**一键撤销**；代码块语法高亮（20+ 语言、零依赖）；输入框上方常驻上下文占用条；会话可导出 Markdown |
-| 1.11.3 | 23 | **流式 Markdown**：生成过程中就渲染标题 / 列表 / 代码块 / 表格，按 90ms 采样而不是每个 token 重排（3500 字单次解析 0.83ms）；顺带修了流式滚动的三处问题 —— 长回答不再被拽回开头（滚末尾哨兵）、有压缩提示条时不再滚错位、不再每个 token 启动一次动画；往上翻时暂停跟随，发消息时恢复 |
-| 1.11.2 | 22 | **明文 HTTP 与可读的网络报错**：`usesCleartextTraffic` 从 false 改为 network security config，`http://192.168.x.x:8080` 这类局域网后端终于能连上（trust-anchors 仍只信系统证书，防抓包读 Key）；`ConnectException` 不再原样抛英文，回环地址会直接点明「127.0.0.1 指手机自己」，局域网地址列出三件该确认的事；不带协议头时私网补 http、公网补 https |
+| **2.3.0** | 28 | **能自己指定代理了**：设置 →「网络与代理」三档 —— 跟随系统 / 直连 / 手动指定（HTTP 或 SOCKS5）。地址校验严格到端口，填完可测端口连通性；对话、联网搜索、网页抓取、HTTP 请求、远程执行、Markdown 图片六个出口共用同一份策略。它解决的不是「应用不读代理」，而是 Clash / v2rayNG 只开 TUN、不注册 HTTP 代理时的无解僵局 |
+| **2.2.0** | 27 | **换掉调试签名**：改用项目专属密钥（RSA 4096 / SHA-384，有效期至 2054-04-30，v1+v2+v3 齐全），包名从 `com.phoclaw.chat.debug` 改回 `com.phoclaw.chat`，包体 19.7 MB → 12.4 MB。新旧包名可并存，数据走 2.1.0 的导出/导入迁移 |
+| **2.1.0** | 26 | **数据能带走了**：会话、附件、技能、定时任务、`MEMORY.md`、模型档案与全部设置一键导出成一个 zip；导入先解压到临时目录并校验清单，再把现有数据改名挪开、搬入新数据，任何一步失败都自动回滚。导出后回读校验条目数与清单，避免存储写满留下半截包 |
 
 ## 它是什么
 
@@ -430,6 +429,7 @@ files/MEMORY.md          ← App 私有目录
 | **撤销改动** | 按轮次倒序回放，新建的文件撤销即删除（先确认）；超过 512 KB 的文件明确告知无法撤销 |
 | **上下文占用条** | 输入框上方常驻，三档配色（绿 / 黄 / 红），点开可手动压缩 |
 | **会话导出** | 导出为 Markdown 到任意位置，工具日志收进 `<details>`，不导出内部回灌消息 |
+| **数据备份迁移** | 导出 / 导入全部数据成一个 zip（会话 / 附件 / 技能 / 定时任务 / 记忆 / 档案 / 设置）；导入失败自动回滚，导出后回读校验 |
 | **附件发送** | 图片与代码/文本文件，走 SAF 选择器，**无需存储权限**；可纯附件发送、可多选 |
 | **本地对话存储** | 对话自动存到应用私有目录，重开应用自动续上；历史页可查看、切换、删除会话 |
 | **技能导入** | 导入本地 `.md` / `.json`，技能 = 提示词 + 指令白名单；激活后注入 system message 并拦截白名单外的指令 |
@@ -455,6 +455,7 @@ files/MEMORY.md          ← App 私有目录
 | Base URL 纠错 | 自动识别并剥离 `/v1/chat/completions`，实时红色提示 |
 | 局域网后端 | 允许明文 HTTP（Ollama / llama.cpp / one-api 等自建服务）；指向本机、公网明文、局域网三种情况各有针对性提示 |
 | 网络报错 | 连不上 / 超时 / DNS / TLS 分别翻译成可操作的说明，不抛 OkHttp 原文 |
+| **网络代理** | 跟随系统 / 直连 / 手动指定（HTTP 或 SOCKS5）；地址必须带端口，可一键测连通性；六个网络出口共用同一份策略 |
 | 工作区浏览 | 内置文件浏览器，可查看目录树和文件内容 |
 | 键盘适配 | 输入法弹出时输入框自动上移，内容区同步让位；键盘弹出瞬间滚动到最新消息 |
 | 主题 | Material 3，动态取色（Android 12+） |
@@ -522,7 +523,7 @@ actions: read, list, tree, search
 - 多个技能都声明白名单时取**并集**（你能用「这些」），全都没声明则不限制
 - 被拦下的指令**会把「已拒绝」写回日志**给模型看。不能静默丢弃 ——
   否则模型收不到任何反馈，会反复重试同一条指令直到 8 轮用尽
-- 白名单是**能力收窄**：技能无法给模型超出原有 11 条指令的权限。
+- 白名单是**能力收窄**：技能无法给模型超出原有 18 条指令的权限。
   即使导入来路不明的技能，最大风险也只是模型被误导，不会凭空获得删除能力
 
 > 没激活任何技能时，系统提示词与你设置里写的一字不差 —— 行为完全不变。
@@ -614,6 +615,71 @@ HTTP 错误也分情形给了可行动的说明：401/403 是 Key 错或过期�
 - **API Key 加密存储**，与 LLM 的 Key 一样走 `EncryptedSharedPreferences` + Keystore
 - 联网搜索**只有读取能力**，不会把工作区文件传出去 —— 发出去的只有模型自己写的那几个关键词
 - 技能白名单里 `websearch` **独立于** `search`。不想让某个技能联网，白名单里不写它就够了
+
+---
+
+## 网络与代理
+
+### 「开了 VPN 就连不上」不是不读代理
+
+这个反馈很容易被理解成「应用把代理设置忽略了」，但 Android 上的实际情况是：
+「系统代理」这个篮子里只装了两样东西 —— Wi-Fi 设置里**手填**的那一项，和 VPN 通过
+`VpnService.setHttpProxy()` **主动注册**的那一项。
+
+Clash、v2rayNG 这类工具在手机上多数只开 **TUN 模式**：建一块虚拟网卡接管全部流量，
+但**不注册 HTTP 代理**。应用去问「有没有代理」，拿到的答案是「没有」，于是照常直连，
+再由 TUN 的分流规则决定走哪条线。规则要是把请求送到了到不了目标的节点，应用这一侧
+没有任何旋钮可以干预 —— 表现就是一句话：**关掉 VPN 能用，打开就超时。**
+
+所以这一版补的不是「读代理」的 bug，而是一个缺失的出口。
+
+### 三档
+
+设置 → **网络与代理**：
+
+| 档位 | 行为 | 什么时候用 |
+|---|---|---|
+| **跟随系统**（默认） | 和没有这个功能之前完全一致 | 不折腾 |
+| **直连** | 无视系统代理，直接连出去 | 挂着 VPN，但希望请求从本地出去 |
+| **手动指定** | 走你填的代理，HTTP 与 SOCKS5 都支持 | 需要绕开 VPN 的分流判断 |
+
+### 地址怎么写
+
+```
+127.0.0.1:7890              默认按 HTTP 处理
+http://127.0.0.1:7890       同上，写全也认
+socks5://127.0.0.1:7891     SOCKS5
+[::1]:7890                  IPv6
+```
+
+常见端口：Clash 的 mixed 端口一般是 `7890`，v2rayNG 的 HTTP 常是 `10809`、SOCKS 是 `10808`。
+填完点 **测一下这个端口**，2.5 秒内能握手会告诉你耗时。
+
+**只写主机不写端口会被拒绝。** 这里不猜默认端口 —— 猜错了的表现是「连上了，但没有流量」，
+比直接报错难查十倍。
+
+### 覆盖范围
+
+六个网络出口共用同一份策略，不会有「对话走了代理、抓网页没走」这种事：
+
+| 出口 | 实现 |
+|---|---|
+| 对话 / 定时任务 | `LlmClient` |
+| 联网搜索 | `TavilyClient` |
+| 网页抓取 | `WebFetchClient` |
+| `http` 指令 | `HttpToolClient` |
+| 远程代码执行 | `CodeRunnerClient` |
+| Markdown 里的图片 | `MarkdownText` |
+
+### 几个边界
+
+- **SOCKS5 的域名交给代理解析**（`createUnresolved`）。本地 DNS 被 fake-ip 污染时，
+  在本地解析出一个 198.18.x.x 再交给代理，是连不上的
+- **手动配置写坏时退回系统策略**，不抛异常。用户正在改设置的那一刻，请求失败应该是
+  「按旧规则走」，不是「整个应用不能用」
+- **端口测试只证明端口开着**。裸 TCP connect 不通说明地址填错了；通了也不代表代理能出网，
+  那取决于代理自己
+- **代理设置加密存储**，和 API Key 一样走 `EncryptedSharedPreferences`
 
 ---
 
@@ -806,7 +872,58 @@ files/conversations/
 
 > 删除会话**不影响工作区文件**，删的只是聊天记录。
 
+---
 
+## 备份与迁移
+
+### 为什么需要
+
+2.2.0 换了签名和包名，老用户必须卸载重装 —— 而卸载会连会话、记忆、技能一起清掉。
+没有出口就等于数据清零。所以 2.1.0 先把「带走」这件事做出来，2.2.0 才敢换签名。
+
+平时也用得上：换手机、刷机、想给数据留一份冷备份。
+
+### 导出
+
+设置 → **备份与迁移** → 导出全部数据，存成一个 zip：
+
+```
+manifest.json        应用标识、格式版本、条目数
+prefs.json           模型档案（含 Key）、提示词、Tavily Key、各开关、代理配置
+data/conversations/  所有会话 JSON
+data/attachments/    附件原文件
+data/skills/         技能
+data/automations/    定时任务
+data/MEMORY.md       长期记忆
+data/.complete       尾部哨兵（最后写入，用来判断整包到齐）
+```
+
+是标准 zip，里面的都是纯 JSON 和原文件 —— 哪怕以后不再用这个应用，也能直接读。
+
+**导出后会回读校验**。存储写满时 `ZipOutputStream` 不会抛异常，只会留下半截文件，
+用户要到换手机那天才会发现包是坏的。所以写完立即读回来核对清单与条目数，不完整就报错。
+
+### 导入
+
+1. 选 zip，解压到临时目录
+2. 校验清单与**尾部哨兵**（`data/.complete`）—— 截断的包在这里就会被拦住
+3. 现有 `filesDir` 下的数据整体**改名**挪进 `backup/import-时间戳/`
+4. 新数据搬进来；任何一步失败，把旧数据改回来
+
+用改名而不是复制，是因为同一分区内改名是原子的：挪一半断电，目录里要么是旧的整套，
+要么是新的整套，不会出现「一半旧会话 + 一半新会话」。
+
+> 判断包完整为什么要看尾部哨兵：清单写在文件开头，一个被截断到 60% 的包，
+> 清单照样读得出来、条目数也够。哨兵是**最后**写入的，读不到它才说明整包到齐了。
+
+### 限制
+
+| 项 | 说明 |
+|---|---|
+| 工作区文件 | **不导出**。工作区是你自己的目录，不在应用私有空间里 |
+| 附件 | 导出，但单包体积可能很大（附件目录软上限 200 MB） |
+| API Key | 在 `prefs.json` 里，是明文。备份包别随手传网盘 |
+| 跨版本 | 2.1.0 及以后的包可以互相导入；更早的版本没有这个功能 |
 
 ---
 
@@ -927,6 +1044,8 @@ app/src/main/java/com/phoclaw/chat/
 ├── SkillsScreen.kt          技能导入与管理
 ├── AutomationScreen.kt      定时任务列表 + 编辑器（含 cron 实时预览）
 ├── SettingsScreen.kt        设置页（API Key / Base URL / 模型 / Tavily Key / 提示词）
+├── SettingsPages.kt         设置子页：模型档案、网络与代理、记忆、关于
+├── BackupPage.kt            备份与迁移页（导出 / 导入入口与进度）
 ├── WorkspaceScreen.kt       工作区文件浏览器
 ├── auto/
 │   ├── AlarmScheduler.kt    cron → AlarmManager 精确调度 + 权限检测
@@ -935,7 +1054,7 @@ app/src/main/java/com/phoclaw/chat/
 │   ├── BootReceiver.kt      开机 / 改时间 / 升级后重建闹钟
 │   └── Notifications.kt     通知渠道与「执行中」「已完成」通知
 ├── data/
-│   ├── CredentialStore.kt   加密凭据存储 + 默认系统提示词 + 联网搜索 Key
+│   ├── CredentialStore.kt   加密凭据存储 + 默认系统提示词 + 联网搜索 Key + 代理配置
 │   ├── ConversationStore.kt 对话本地持久化（JSON + 索引）
 │   ├── Attachment.kt        附件数据结构（持久化实体 + 内存暂存态）
 │   ├── AttachmentRepository.kt  附件的读取/压缩/落盘/清理
@@ -943,17 +1062,29 @@ app/src/main/java/com/phoclaw/chat/
 │   ├── CommandDispatcher.kt 指令执行器（前后台共用）
 │   ├── HeadlessTurnRunner.kt 无人值守对话循环（不依赖 UI）
 │   ├── PromptComposer.kt    系统提示词拼接 + 技能白名单并集
+│   ├── ContextCompressor.kt 滚动摘要压缩 + 单条截断
+│   ├── DataTransfer.kt      导出 / 导入全部数据（打包、校验、搬家、回滚）
+│   ├── BundleIo.kt          备份包读写与完整性判定（尾部哨兵）
+│   ├── ProxyConfig.kt       代理配置解析 + 全局 ProxySelector
 │   ├── Skill.kt             / SkillParser.kt  / SkillStore.kt     技能
 │   ├── AutomationTask.kt    / AutomationStore.kt                  定时任务
 │   ├── CronExpression.kt    手写 cron 解析器（5 段 / 6 段）
+│   ├── MemoryStore.kt       跨会话长期记忆（MEMORY.md）
 │   ├── TavilyClient.kt      联网搜索客户端
+│   ├── WebFetchClient.kt    网页抓取（清洗为 Markdown）
+│   ├── HttpToolClient.kt    `http` 指令的请求执行
+│   ├── CodeRunnerClient.kt  Wandbox 远程代码执行
+│   ├── ShellRunner.kt       本机 shell 执行（镜像进出工作区）
 │   └── LlmClient.kt         OpenAI 兼容客户端（SSE 流式 + 多模态）
 ├── util/
 │   ├── CommandParser.kt     解析 phoclaw 指令块
 │   ├── MarkdownParser.kt    Markdown 两级解析（Block / Span）
+│   ├── SyntaxHighlighter.kt 代码高亮词法扫描
+│   ├── LineDiff.kt / TextPatch.kt   行级 diff 与精确替换
 │   └── BaseUrlHint.kt       Base URL 校验与归一化
 ├── ui/
 │   ├── MarkdownText.kt      Markdown Compose 渲染器
+│   ├── ChangesCard.kt       每轮改动卡片（diff + 撤销）
 │   └── theme/Theme.kt       Material 3 主题
 ```
 
@@ -1003,8 +1134,19 @@ executeCommands()      →  delete/move 先弹确认框，其余直接执行
 
 ## 图标
 
-取自 OpenClaw 官方仓库 `apps/android/app/src/main/res/`，吉祥物 **Molty**。
-自适应图标背景使用官方品牌色 Claw Red `#ff5a50`。
+自绘，不取自 OpenClaw 官方素材。
+
+自适应图标的前景是一枚白色火苗，内焰用 `fill-rule="evenodd"` 挖成真正的镂空 ——
+monochrome（Android 13+ 主题图标）用的是同一份形状，所以跟着系统取色也不会糊成一团。
+传统 `ic_launcher` 是红渐变圆角方 + 白火苗。
+
+| 项 | 值 |
+|---|---|
+| 自适应背景色 | `#C9382F`（与图标的红渐变同源） |
+| 前景安全区 | 内容缩到 68%，避开各厂商的圆形 / 方形裁切 |
+| 尺寸 | `mipmap-mdpi` 48px 起，五套密度，最高 432px（`xxxhdpi` 自适应前景） |
+
+资源在 `app/src/main/res/mipmap-*/`，声明在 `mipmap-anydpi-v26/ic_launcher.xml`。
 
 ---
 

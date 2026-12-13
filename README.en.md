@@ -2,12 +2,12 @@
 
 An Android app that runs on your phone, holds a conversation, and reads/writes files in your workspace directly.(Just software made out of boredom)
 
-**Current version: v2.0.0** (versionCode 25)
+**Current version: v2.3.0** (versionCode 28)
 
 [中文文档](README.md) · **English** · [Changelog](CHANGELOG.md) · [Downloads](https://github.com/HDCJCI/PhoClaw/releases)
 
 > Named after **OpenClaw** (the space lobster that grows by shedding its shell 🦞).
-> This is an independent implementation; the icon is taken from OpenClaw's official assets.
+> This is an independent implementation; the icon is drawn from scratch.
 >
 > It contains **no hardware connectivity, no Bluetooth/Wi-Fi provisioning, no component
 > control** — just two things: **writing code** and **chatting**.
@@ -16,14 +16,14 @@ An Android app that runs on your phone, holds a conversation, and reads/writes f
 
 ## Version history
 
-Only the last three versions are listed here. The full record — 23 versions, split into
+Only the last three versions are listed here. The full record — 27 versions, split into
 Added / Fixed / Changed — lives in **[CHANGELOG.md](CHANGELOG.md)** (Chinese).
 
 | Version | versionCode | Changes |
 |---|---|---|
-| **2.0.0** | 25 | **Edit a few lines, send only those lines.** New `edit` command (`--- find` / `--- replace` blocks, with a hard uniqueness requirement and indent tolerance); each turn's file changes appear as a red/green diff card that can be **undone in one tap**; syntax highlighting for 20+ languages with zero new dependencies; a persistent context meter above the input box; conversations exportable to Markdown |
-| 1.11.3 | 23 | **Streaming Markdown.** Headings, lists, code blocks and tables are rendered while the answer is still being written, sampled every 90ms instead of reflowing on every token (0.83ms per parse at 3,500 chars). Also fixes three scrolling bugs: long answers no longer get yanked back to their first line, the scroll index no longer goes wrong when a compression notice is present, and scrolling no longer restarts an animation per token. Scrolling up pauses auto-follow; sending a message resumes it |
-| 1.11.2 | 22 | **Cleartext HTTP and readable network errors.** `usesCleartextTraffic` replaced by a network security config, so LAN backends like `http://192.168.x.x:8080` can finally connect (trust anchors still system-only, so an installed packet-sniffing CA can't read your key); `ConnectException` is translated instead of dumped raw — loopback addresses say outright that 127.0.0.1 means the phone itself, LAN addresses list the three things to check; bare hosts get `http://` for private ranges and `https://` for public ones |
+| **2.3.0** | 28 | **Choose your own proxy.** Settings → Network & proxy, three modes: follow system / direct / manual (HTTP or SOCKS5). Addresses are validated down to the port and you can test connectivity; all six network exits — chat, web search, web fetch, `http`, remote code execution, Markdown images — share one policy. It fixes the dead end where Clash / v2rayNG run TUN-only and never register an HTTP proxy, so the app saw "no proxy", connected directly, and the tunnel's routing rules sent the request to an unreachable node |
+| **2.2.0** | 27 | **Dropped the debug key.** Now a project-specific key (RSA 4096 / SHA-384, valid until 2054-04-30, v1+v2+v3), package name back from `com.phoclaw.chat.debug` to `com.phoclaw.chat`, APK 19.7 MB → 12.4 MB. The two package names coexist, and data moves across with 2.1.0's export/import |
+| **2.1.0** | 26 | **Your data can leave the device.** One-tap export of conversations, attachments, skills, scheduled tasks, `MEMORY.md`, model profiles and all settings into a zip; import unpacks to a temp dir, verifies the manifest, renames existing data aside, then moves the new data in — any failure rolls back. After writing, the bundle is read back and verified, because a full disk leaves a half-written zip without raising anything |
 
 ## What it is
 
@@ -125,17 +125,21 @@ try another approach — rather than waiting forever on a dialog no one will eve
 | **Local conversation storage** | Conversations auto-save to the app's private directory and resume on relaunch; history screen to view, switch, and delete conversations |
 | **Skill import** | Import local `.md` / `.json`; a skill = prompt + command allowlist; once active it's injected into the system message and out-of-scope commands are intercepted |
 | **Scheduled tasks** | Title / summary / natural-language prompt / cron expression; runs unattended in the background and notifies on completion |
+| **Long-term memory** | `memory` + `MEMORY.md`, cross-session and cross-workspace, kept in the app's private dir and injected every turn; the AI can write on its own, delete by keyword, and you can edit it in Settings |
+| **Context compression** | Rolls early turns into a running summary when over budget; the UI keeps every message. Splits on user boundaries, persists the summary, degrades to a sliding window on failure |
 | **Web search** | With a Tavily key, the AI can call `websearch` on its own to verify current facts and cite sources; works in both chat and scheduled tasks |
 | **Web fetch** | `webfetch` pulls the body of given URLs (cleaned to Markdown), multiple URLs per call; shares the Tavily key |
 | **HTTP request** | `http` sends arbitrary requests with custom headers/body and shows status + response headers; no key needed, mutating calls need confirmation |
 | Workspace read/write | SAF (`OpenDocumentTree`), **no storage permission**, supports subdirectories and auto-creates parents |
 | Workspace switching | Change the directory anytime from Settings or the Files screen; resets to the new workspace root |
-| File operations | 13 commands: read / write / **edit** / append / list / tree / search / websearch / info / mkdir / copy / move / delete |
+| File operations | 18 commands: read / write / **edit** / append / list / tree / search / **websearch** / **webfetch** / **http** / **run** / **shell** / **memory** / info / mkdir / copy / move / delete |
 | **Change review** | Every turn's touched files listed as a card, with red `−` / green `+` line diff (2 lines of context around each hunk) |
 | **Undo** | Replays changes per turn in reverse; undoing a created file deletes it (with confirmation) |
 | **Syntax highlighting** | Hand-written lexer, five token colours, 20+ languages, separate palettes for light and dark |
 | **Context meter** | Persistent bar above the input box, three colour bands, tap for a menu |
 | **Export** | Save the conversation as Markdown via the system file picker |
+| **Backup & migration** | Export / import everything as one zip (conversations / attachments / skills / scheduled tasks / memory / profiles / settings); failed imports roll back, exports are read back and verified |
+| **Network proxy** | Follow system / direct / manual (HTTP or SOCKS5); address must include a port, one-tap connectivity test; all six network exits share the same policy |
 | Destructive-operation guard | In chat, `delete` / `move` prompt for confirmation; in scheduled tasks, a per-task switch pre-authorizes them |
 | Credential security | `EncryptedSharedPreferences` + Android Keystore; keys are never stored in plaintext |
 | Multi-backend | Any OpenAI-compatible endpoint; Base URL and model name are configurable |
@@ -308,6 +312,74 @@ background `HeadlessTurnRunner`. The AI in a scheduled task can search too — f
 - The **API key is encrypted at rest**, same as the LLM key, via `EncryptedSharedPreferences` + Keystore
 - Web search is **read-only** and never uploads workspace files — only the keywords the model writes are sent
 - `websearch` in a skill allowlist is **independent of** `search`. To keep a skill offline, just omit it
+
+---
+
+## Network & proxy
+
+### "Turn on the VPN and it can't connect" is not a proxy-reading bug
+
+It reads like the app is ignoring your proxy settings. What actually happens on Android is
+that the "system proxy" basket holds exactly two things: the one you **typed in** under Wi-Fi,
+and the one a VPN **registers** via `VpnService.setHttpProxy()`.
+
+Clash, v2rayNG and friends usually run in **TUN mode** on a phone: they create a virtual NIC
+that takes over all traffic, but **do not register an HTTP proxy**. The app asks "is there a
+proxy?", gets "no", and connects directly. The TUN routing rules then decide where the request
+goes — and if they pick a node that can't reach the target, the app has no knob to intervene.
+
+The symptom is one sentence: **VPN off, works; VPN on, times out.**
+
+So this version doesn't fix "reading the proxy" — it adds a missing exit.
+
+### Modes
+
+Settings → **Network & proxy**:
+
+| Mode | Behavior | When to use |
+|---|---|---|
+| **Follow system** (default) | Exactly what the app did before this feature existed | Don't fiddle |
+| **Direct** | Ignore the system proxy, connect straight out | VPN is on, but requests should leave from the local network |
+| **Manual** | Use the proxy you specify; HTTP and SOCKS5 | You need to bypass the tunnel's routing decisions |
+
+### Address format
+
+```
+127.0.0.1:7890              treated as HTTP
+http://127.0.0.1:7890       same, fully written out also works
+socks5://127.0.0.1:7891     SOCKS5
+[::1]:7890                  IPv6
+```
+
+Common ports: Clash's mixed port is usually `7890`; v2rayNG uses `10809` for HTTP and `10808`
+for SOCKS. Tap **test this port** — a successful handshake within 2.5 s reports its latency.
+
+**A host without a port is rejected.** There is no guessed default: guessing wrong shows up as
+"connects, but no traffic", which is ten times harder to diagnose than an error.
+
+### Coverage
+
+All six network exits share one policy — there is no "chat went through the proxy but web
+fetch didn't":
+
+| Exit | Implementation |
+|---|---|
+| Chat / scheduled tasks | `LlmClient` |
+| Web search | `TavilyClient` |
+| Web fetch | `WebFetchClient` |
+| The `http` command | `HttpToolClient` |
+| Remote code execution | `CodeRunnerClient` |
+| Images in Markdown | `MarkdownText` |
+
+### Boundaries
+
+- **SOCKS5 resolves hostnames at the proxy** (`createUnresolved`). When local DNS is poisoned by
+  fake-ip, resolving to a 198.18.x.x locally and handing that to the proxy cannot work
+- **A broken manual config falls back to the system policy** instead of throwing. While the user
+  is editing settings, a failed request should follow the old rule, not take the app down
+- **The port test only proves the port is open.** A failed TCP connect means the address is wrong;
+  success doesn't mean the proxy can reach the internet — that's the proxy's business
+- **Proxy settings are encrypted at rest**, same as the API key
 
 ---
 
@@ -601,6 +673,64 @@ Reached via the clock icon in the chat top bar. Entries are newest-first and sho
 
 ---
 
+## Backup & migration
+
+### Why it exists
+
+2.2.0 changed the signing key and the package name, so users had to uninstall before
+reinstalling — which wipes conversations, memory and skills. Without an exit that means
+starting from zero. So 2.1.0 shipped export/import first, and only then did 2.2.0 change the key.
+
+It's useful day to day too: a new phone, a wipe, or just a cold copy of your data.
+
+### Export
+
+Settings → **Backup & migration** → Export all data, saved as one zip:
+
+```
+manifest.json         app tag, format version, entry count
+prefs.json            model profiles (with keys), prompt, Tavily key, toggles, proxy config
+data/conversations/   every conversation JSON
+data/attachments/     attachment files as-is
+data/skills/          skills
+data/automations/     scheduled tasks
+data/MEMORY.md        long-term memory
+data/.complete        trailing sentinel (written last; proves the bundle is complete)
+```
+
+It's a plain zip of JSON and raw files — even if you stop using this app, you can read it.
+
+**The bundle is read back after writing.** A full disk doesn't make `ZipOutputStream` throw;
+it just leaves a half-written file, and you'd only find out on the day you switch phones.
+So the archive is immediately read back and checked against the manifest and entry count.
+
+### Import
+
+1. Pick the zip, unpack to a temp directory
+2. Verify the manifest and the **trailing sentinel** (`data/.complete`) — a truncated bundle is
+   caught here
+3. **Rename** the current data under `filesDir` aside into `backup/import-<timestamp>/`
+4. Move the new data in; if any step fails, rename the old data back
+
+Renaming instead of copying matters because a rename within one filesystem is atomic: pull the
+plug halfway and the directory holds either the whole old set or the whole new set, never
+"half old conversations, half new".
+
+> Why the trailing sentinel: the manifest sits at the front of the file, so a bundle truncated
+> to 60% still yields a readable manifest and enough entries. The sentinel is written **last** —
+> not seeing it is what proves the whole archive arrived.
+
+### Limits
+
+| Item | Notes |
+|---|---|
+| Workspace files | **Not exported.** The workspace is your own directory, outside the app's private space |
+| Attachments | Exported, so the bundle can get large (attachments have a 200 MB soft cap) |
+| API keys | They sit in `prefs.json` in plaintext. Don't drop a backup on a public cloud drive |
+| Across versions | Bundles from 2.1.0 onward import into each other; earlier versions have no such feature |
+
+---
+
 ## Download and install
 
 Don't want to build it yourself? Grab the latest `PhoClaw-v{version}.apk` from the
@@ -718,6 +848,8 @@ app/src/main/java/com/phoclaw/chat/
 ├── SkillsScreen.kt          Skill import and management
 ├── AutomationScreen.kt      Scheduled-task list + editor (with live cron preview)
 ├── SettingsScreen.kt        Settings (API key / Base URL / model / Tavily key / workspace / prompt)
+├── SettingsPages.kt         Settings sub-pages: model profiles, network & proxy, memory, about
+├── BackupPage.kt            Backup & migration screen (export / import entry points and progress)
 ├── WorkspaceScreen.kt       Workspace file browser
 ├── auto/
 │   ├── AlarmScheduler.kt    cron → AlarmManager exact scheduling + permission checks
@@ -726,7 +858,7 @@ app/src/main/java/com/phoclaw/chat/
 │   ├── BootReceiver.kt      Rebuilds alarms on boot / time change / upgrade
 │   └── Notifications.kt     Notification channel and "running" / "finished" notifications
 ├── data/
-│   ├── CredentialStore.kt   Encrypted credential storage + default system prompt + search key
+│   ├── CredentialStore.kt   Encrypted credential storage + default prompt + search key + proxy config
 │   ├── ConversationStore.kt Local conversation persistence (JSON + index)
 │   ├── Attachment.kt        Attachment data model (persisted entity + in-memory pending state)
 │   ├── AttachmentRepository.kt  Attachment read/compress/persist/cleanup
@@ -734,17 +866,29 @@ app/src/main/java/com/phoclaw/chat/
 │   ├── CommandDispatcher.kt Command executor (shared by foreground and background)
 │   ├── HeadlessTurnRunner.kt Unattended conversation loop (UI-independent)
 │   ├── PromptComposer.kt    System prompt assembly + skill allowlist union
+│   ├── ContextCompressor.kt Rolling-summary compression + single-message truncation
+│   ├── DataTransfer.kt      Export / import everything (pack, verify, swap, roll back)
+│   ├── BundleIo.kt          Bundle read/write and completeness check (trailing sentinel)
+│   ├── ProxyConfig.kt       Proxy parsing + the global ProxySelector
 │   ├── Skill.kt             / SkillParser.kt  / SkillStore.kt     Skills
 │   ├── AutomationTask.kt    / AutomationStore.kt                  Scheduled tasks
 │   ├── CronExpression.kt    Hand-written cron parser (5- / 6-field)
+│   ├── MemoryStore.kt       Cross-session long-term memory (MEMORY.md)
 │   ├── TavilyClient.kt      Web search client
+│   ├── WebFetchClient.kt    Web fetch (cleaned to Markdown)
+│   ├── HttpToolClient.kt    Executes `http` commands
+│   ├── CodeRunnerClient.kt  Wandbox remote code execution
+│   ├── ShellRunner.kt       Local shell execution (mirrors files in and out)
 │   └── LlmClient.kt         OpenAI-compatible client (SSE streaming + multimodal)
 ├── util/
 │   ├── CommandParser.kt     Parses phoclaw command blocks
 │   ├── MarkdownParser.kt    Two-level Markdown parsing (Block / Span)
+│   ├── SyntaxHighlighter.kt Code highlighting lexer
+│   ├── LineDiff.kt / TextPatch.kt   Line diff and exact replacement
 │   └── BaseUrlHint.kt       Base URL validation and normalization
 ├── ui/
 │   ├── MarkdownText.kt      Markdown Compose renderer
+│   ├── ChangesCard.kt       Per-turn change card (diff + undo)
 │   └── theme/Theme.kt       Material 3 theme
 ```
 
@@ -801,8 +945,20 @@ index directly — which is why replies **never appear as duplicate bubbles**.
 
 ## Icon
 
-Taken from the OpenClaw official repository at `apps/android/app/src/main/res/`; the mascot is
-**Molty**. The adaptive icon background uses the official brand color Claw Red `#ff5a50`.
+Drawn from scratch — not taken from OpenClaw's assets.
+
+The adaptive foreground is a white flame whose inner core is a real cut-out made with
+`fill-rule="evenodd"`; the monochrome (Android 13+ themed icon) layer uses the same shape, so it
+survives system tinting. The legacy `ic_launcher` is a red gradient rounded square with the same
+white flame.
+
+| Item | Value |
+|---|---|
+| Adaptive background | `#C9382F` (same family as the icon's red gradient) |
+| Foreground safe zone | Content scaled to 68%, clear of the round / square masks OEMs apply |
+| Sizes | Five densities from `mipmap-mdpi` 48px up to 432px (`xxxhdpi` adaptive foreground) |
+
+Assets live in `app/src/main/res/mipmap-*/`, declared in `mipmap-anydpi-v26/ic_launcher.xml`.
 
 ---
 
