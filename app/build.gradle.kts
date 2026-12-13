@@ -1,8 +1,19 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
+
+// 正式签名配置。keystore.properties 与 jks 都在 .gitignore 内，
+// 别人 clone 下来没有这两个文件，release 就不带签名 —— 构建不会因此失败。
+val keystorePropsFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties().apply {
+    if (keystorePropsFile.isFile) keystorePropsFile.inputStream().use { load(it) }
+}
+val hasReleaseKey = keystorePropsFile.isFile &&
+    keystoreProps.getProperty("storeFile")?.let { rootProject.file(it).isFile } == true
 
 android {
     namespace = "com.phoclaw.chat"
@@ -12,13 +23,29 @@ android {
         applicationId = "com.phoclaw.chat"
         minSdk = 26
         targetSdk = 34
-        versionCode = 26
-        versionName = "2.1.0"
+        versionCode = 27
+        versionName = "2.2.0"
+    }
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+                // v1 签名以外还要 v2/v3，Android 7+ 优先用后者，安装更快
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else null
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

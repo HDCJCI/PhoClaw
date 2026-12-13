@@ -2,7 +2,7 @@
 
 一个可在手机上运行、能对话并直接读写工作区文件的 Android 应用。（仅无聊开发的软件）
 
-**当前版本：v2.1.0**（versionCode 26）
+**当前版本：v2.2.0**（versionCode 27）
 
 **中文** · [English](README.en.md) · [更新日志](CHANGELOG.md) · [下载](https://github.com/HDCJCI/PhoClaw/releases)
 

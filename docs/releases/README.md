@@ -5,8 +5,9 @@
 ```
 docs/releases/
 ├── README.md      ← 你正在看的这份：索引 + 发布流程
-├── v2.1.0.md      ← tag v2.1.0 的 Release 正文，整段粘进 GitHub 即可
-├── v2.0.0.md      ← 上一版
+├── v2.2.0.md      ← tag v2.2.0 的 Release 正文，整段粘进 GitHub 即可
+├── v2.1.0.md      ← 上一版
+├── v2.0.0.md      ← 再上一版
 ├── v1.11.3.md     ← 上一版
 └── v1.11.2.md     ← 再上一版
 ```
@@ -24,17 +25,17 @@ Release 正文不复述完整变更列表 —— 那是 CHANGELOG 的活。它�
 
 ## 当前版本
 
-**v2.1.0** · 2026-12-13 · versionCode 26
+**v2.2.0** · 2026-12-13 · versionCode 27
 
-> 新增导出/导入全部数据：会话、附件、技能、记忆、模型档案与 API Key 打成 zip，换机或重装后原样恢复。
+> 换用项目专属签名，包名改回 `com.phoclaw.chat`。不能覆盖安装，数据走 2.1.0 的导出/导入。
 
 | 项 | 值 |
 |---|---|
-| 正文 | [`v2.1.0.md`](v2.1.0.md) |
-| 附件 | `PhoClaw-v2.1.0-debug.apk` |
-| 大小 | 19,678,254 字节（18.8 MiB） |
-| MD5 | `871a9886a1955c28a097ca6920e2cb10` |
-| SHA-256 | `652695cdeb353dff6a8424786975404fe1ab3b0e1d3c9dbff99a26cf2db281b8` |
+| 正文 | [`v2.2.0.md`](v2.2.0.md) |
+| 附件 | `PhoClaw-v2.2.0.apk` |
+| 大小 | 13,052,245 字节（12.4 MiB） |
+| MD5 | `2b3f9e9c3e03885015aca94507223635` |
+| SHA-256 | `b887e1d14a34715bccfdec806faea89f38ac014d53fa21bad1ed68ad8ebedebe` |
 
 ---
 
@@ -42,7 +43,8 @@ Release 正文不复述完整变更列表 —— 那是 CHANGELOG 的活。它�
 
 | 版本 | 日期 | 主题 | versionCode | 正文 |
 |---|---|---|---|---|
-| **2.1.0** | 2026-12-13 | 数据导出与导入 | 26 | [v2.1.0.md](v2.1.0.md) |
+| **2.2.0** | 2026-12-13 | 正式签名 + 包名归位 | 27 | [v2.2.0.md](v2.2.0.md) |
+| 2.1.0 | 2026-12-13 | 数据导出与导入 | 26 | [v2.1.0.md](v2.1.0.md) |
 | 2.0.0 | 2026-11-27 | 精确替换 + 红绿 diff + 撤销 | 25 | [v2.0.0.md](v2.0.0.md) |
 | 1.11.3 | 2026-11-26 | 流式 Markdown + 滚动修正 | 23 | [v1.11.3.md](v1.11.3.md) |
 | 1.11.2 | 2026-11-26 | 明文 HTTP + 报错人话化 | 22 | [v1.11.2.md](v1.11.2.md) |
@@ -79,30 +81,46 @@ Release 正文不复述完整变更列表 —— 那是 CHANGELOG 的活。它�
 `app/build.gradle.kts`：
 
 ```kotlin
-versionCode = 27          // 只增不减
-versionName = "2.1.1"
+versionCode = 28          // 只增不减
+versionName = "2.2.1"
 ```
 
 ### 2. 编译并核对
 
+出的是 **release 包**。前提是项目根目录有 `keystore.properties` 和 `phoclaw-release.jks`
+（两者都在 `.gitignore` 里，不进仓库）：
+
 ```bash
-./gradlew :app:assembleDebug --offline
-aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk | head -2
+./gradlew :app:assembleRelease --offline -x lintVitalRelease
+aapt2 dump badging app/build/outputs/apk/release/app-release.apk | head -2
+apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk | head -8
 ```
 
-必须看到 `versionCode='27' versionName='2.1.1'` 再往下走。版本号没改对就打包，是最常见的低级错误。
+必须同时确认三件事，缺一件就停下：
+
+1. `versionCode='28' versionName='2.2.1'`
+2. `package: name='com.phoclaw.chat'` —— **结尾不能带 `.debug`**
+3. 签名 DN 是 `CN=PhoClaw, OU=Android, O=HDCJCI, ...`，不是 `CN=Android Debug`
+
+第 3 条最容易出事：`assembleRelease` 在找不到 `keystore.properties` 时**不会报错**，
+只会静默产出一个未签名的包，装上去会直接失败。
+
+> `-x lintVitalRelease` 是因为离线环境跑不了 lint 的依赖分析。有网络时可以去掉，
+> 让它跑一遍。
 
 ### 3. 改名并算校验值
 
 ```bash
-cp app/build/outputs/apk/debug/app-debug.apk ../PhoClaw-v2.1.1-debug.apk
-md5sum    ../PhoClaw-v2.1.1-debug.apk
-sha256sum ../PhoClaw-v2.1.1-debug.apk
+cp app/build/outputs/apk/release/app-release.apk ../PhoClaw-v2.2.1.apk
+md5sum    ../PhoClaw-v2.2.1.apk
+sha256sum ../PhoClaw-v2.2.1.apk
 ```
+
+文件名里不带 `-debug`，带 `-debug` 的只有历史上的旧包。
 
 ### 4. 写正文
 
-新建 `docs/releases/v2.1.1.md`，结构照 `v2.1.0.md`：
+新建 `docs/releases/v2.2.1.md`，结构照 `v2.2.0.md`：
 
 > 一句话摘要 → 亮点（讲清**为什么这么设计**）→ 修了什么 → 安装说明 → 已知限制 → 校验值
 
@@ -113,16 +131,38 @@ sha256sum ../PhoClaw-v2.1.1-debug.apk
 ### 6. 打 tag 并建 Release
 
 ```bash
-git tag -a v2.1.1 -m "v2.1.1"
+git tag -a v2.2.1 -m "v2.2.1"
 git push origin main --tags
 ```
 
-然后在 GitHub 上 **Draft a new release**：选 tag → 标题 `v2.1.1 — 主题` →
-正文粘贴 `v2.1.1.md` 全文 → 附件上传 APK → 发布。
+然后建 Release：
+
+```bash
+tail -n +3 docs/releases/v2.2.1.md > /tmp/notes.md   # 跳过标题与元信息行
+gh release create v2.2.1 --title "v2.2.1" --notes-file /tmp/notes.md \
+  --latest ../PhoClaw-v2.2.1.apk
+```
+
+**标题只写版本号**，不写「— 主题」之类的副文案。版本主题在正文第一段讲，
+标题栏只承担「这是哪一版」这一个作用，加了描述反而让列表读起来更乱。
 
 ### 7. 同步 `CHANGELOG.md`
 
 加一节，按新增 / 修复 / 变更分类。Release 正文写「为什么」，CHANGELOG 写「改了什么」，两者不要互相复制。
+
+### 8. 同步站点上的安装包
+
+Release 建完只解决了一半 —— 从 `openclaw-free.de5.net` 下载的那份还是旧的。
+这一步曾经漏掉过两个多月，用户从官网下的版本一直停在 1.6.5。
+
+```bash
+cd ../phoclaw-worker
+cp ../PhoClaw-v2.2.1.apk public/app.apk
+# 改 public/version.json 里的 version / label / notes
+CLOUDFLARE_API_TOKEN=xxx CLOUDFLARE_ACCOUNT_ID=xxx wrangler deploy
+```
+
+部署后用 API 核对一次脚本的 `modified_on` 是不是刚才，别只看命令有没有报错。
 
 ---
 
@@ -144,17 +184,17 @@ git push origin main --tags
 
 | 项 | 约定 |
 |---|---|
-| 文件名 | `PhoClaw-v{版本}-debug.apk` |
-| 签名 | **debug 签名**，仅供个人安装。不能上架应用商店，也不该发给不特定用户 |
+| 文件名 | `PhoClaw-v{版本}.apk`（2.2.0 起不带 `-debug`） |
+| 签名 | **项目专属密钥**，RSA 4096 / SHA-384，有效期至 2054-04-30 |
 | 上传位置 | Release 附件 + 自建 Worker 的 `public/app.apk`（配套更新 `public/version.json`） |
 
 `version.json` 的格式：
 
 ```json
 {
-  "version": "2.0.0",
+  "version": "2.2.1",
   "file": "app.apk",
-  "label": "PhoClaw-v2.0.0-debug.apk",
+  "label": "PhoClaw-v2.2.1.apk",
   "notes": "一句话说明"
 }
 ```
@@ -169,11 +209,11 @@ Release 正文里写 MD5 和 SHA-256，是因为 APK 走的是 HTTP 下载，没
 
 ```bash
 # Linux / macOS
-md5sum PhoClaw-v2.0.0-debug.apk
-shasum -a 256 PhoClaw-v2.0.0-debug.apk
+md5sum PhoClaw-v2.2.1.apk
+shasum -a 256 PhoClaw-v2.2.1.apk
 
 # Windows PowerShell
-Get-FileHash PhoClaw-v2.0.0-debug.apk -Algorithm SHA256
+Get-FileHash PhoClaw-v2.2.1.apk -Algorithm SHA256
 ```
 
 对不上就别装 —— 要么下载断了，要么中间被换了。
