@@ -2,7 +2,7 @@
 
 An Android app that runs on your phone, holds a conversation, and reads/writes files in your workspace directly.(Just software made out of boredom)
 
-**Current version: v2.3.0** (versionCode 28)
+**Current version: v2.3.1** (versionCode 29)
 
 [中文文档](README.md) · **English** · [Changelog](CHANGELOG.md) · [Downloads](https://github.com/HDCJCI/PhoClaw/releases)
 
@@ -16,14 +16,14 @@ An Android app that runs on your phone, holds a conversation, and reads/writes f
 
 ## Version history
 
-Only the last three versions are listed here. The full record — 27 versions, split into
+Only the last three versions are listed here. The full record — 28 versions, split into
 Added / Fixed / Changed — lives in **[CHANGELOG.md](CHANGELOG.md)** (Chinese).
 
 | Version | versionCode | Changes |
 |---|---|---|
+| **2.3.1** | 29 | **Backups now carry the proxy config.** The 2.3.0 export allowlist omitted the four proxy keys (mode / protocol / host / port), so importing on a new phone silently reset the proxy to "follow system" — no error, no hint. Backups include them now and the policy applies immediately on import; old bundles still import, you just set those four by hand once |
 | **2.3.0** | 28 | **Choose your own proxy.** Settings → Network & proxy, three modes: follow system / direct / manual (HTTP or SOCKS5). Addresses are validated down to the port and you can test connectivity; all six network exits — chat, web search, web fetch, `http`, remote code execution, Markdown images — share one policy. It fixes the dead end where Clash / v2rayNG run TUN-only and never register an HTTP proxy, so the app saw "no proxy", connected directly, and the tunnel's routing rules sent the request to an unreachable node |
 | **2.2.0** | 27 | **Dropped the debug key.** Now a project-specific key (RSA 4096 / SHA-384, valid until 2054-04-30, v1+v2+v3), package name back from `com.phoclaw.chat.debug` to `com.phoclaw.chat`, APK 19.7 MB → 12.4 MB. The two package names coexist, and data moves across with 2.1.0's export/import |
-| **2.1.0** | 26 | **Your data can leave the device.** One-tap export of conversations, attachments, skills, scheduled tasks, `MEMORY.md`, model profiles and all settings into a zip; import unpacks to a temp dir, verifies the manifest, renames existing data aside, then moves the new data in — any failure rolls back. After writing, the bundle is read back and verified, because a full disk leaves a half-written zip without raising anything |
 
 ## What it is
 
