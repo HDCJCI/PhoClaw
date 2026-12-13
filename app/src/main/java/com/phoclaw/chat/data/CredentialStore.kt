@@ -401,7 +401,69 @@ class CredentialStore(context: Context) {
 
     val isConfigured: Boolean get() = apiKey.isNotBlank()
 
+    // ------------------------------------------------------------ 备份与迁移
+
+    /**
+     * 把设置导成一份可以直接写进备份包的 JSON。
+     *
+     * **只导白名单里的键**：这里是「用户配置」，不是「整个加密偏好」。
+     * `workspace_uri` 必须排除 —— 它是 SAF 授权句柄，换设备后指向的目录
+     * 根本不存在，导过去只会让新设备一启动就报「目录不可访问」。
+     *
+     * 注意：这里输出的是**明文**。API Key 也在里面，这是有意的 ——
+     * 用户换签名重装时，唯一能把 Key 带过去的办法就是先导出来。
+     * 界面上因此必须明确提示「文件里有明文 Key，别乱传」。
+     */
+    fun exportSettings(): JSONObject {
+        val all = prefs.all
+        return JSONObject().apply {
+            BACKUP_KEYS.forEach { key ->
+                val value = all[key] ?: return@forEach
+                when (value) {
+                    is String, is Boolean, is Int, is Long, is Float -> put(key, value)
+                }
+            }
+        }
+    }
+
+    /**
+     * 从备份包恢复设置。只认得 [BACKUP_KEYS]，其余一律忽略 ——
+     * 备份文件是可以被任何人编辑的，不能让它往偏好里写任意键。
+     */
+    fun importSettings(json: JSONObject) {
+        val editor = prefs.edit()
+        BACKUP_KEYS.forEach { key ->
+            if (!json.has(key)) return@forEach
+            when (val value = json.opt(key)) {
+                is String -> editor.putString(key, value)
+                is Boolean -> editor.putBoolean(key, value)
+                is Int -> editor.putInt(key, value)
+                is Long -> editor.putLong(key, value)
+                is Double -> editor.putInt(key, value.toInt())
+            }
+        }
+        editor.apply()
+        // 档案缓存在内存里，不置空的话界面还会显示旧列表
+        cachedProfiles = null
+    }
+
     companion object {
+        /**
+         * 可导出的偏好键。新加设置项时**记得补进来**，否则用户迁移后
+         * 那一项会回到默认值，而且不会有任何报错。
+         */
+        private val BACKUP_KEYS = listOf(
+            KEY_PROFILES,
+            KEY_ACTIVE_PROFILE,
+            KEY_CUSTOM_PROMPT,
+            KEY_TAVILY,
+            KEY_CODE_EXEC,
+            KEY_SHELL_EXEC,
+            KEY_MEMORY_ENABLED,
+            KEY_AUTO_COMPRESS,
+            KEY_KEEP_RECENT,
+        )
+
         private const val PREFS_NAME = "phoclaw_secure_credentials"
 
         /** 档案列表（整份 JSON 数组）。 */

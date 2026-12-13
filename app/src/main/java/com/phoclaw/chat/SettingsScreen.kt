@@ -45,6 +45,7 @@ internal enum class SettingsPage(val title: String) {
     PROMPT("系统提示词"),
     TOOLS("工具与权限"),
     MEMORY("长期记忆"),
+    BACKUP("备份与迁移"),
     ABOUT("关于")
 }
 
@@ -107,6 +108,7 @@ fun SettingsScreen(vm: MainViewModel) {
             SettingsPage.PROMPT -> PromptSettingsPage(vm, snackbarHost, back)
             SettingsPage.TOOLS -> ToolSettingsPage(vm, snackbarHost, scope, back)
             SettingsPage.MEMORY -> MemorySettingsPage(vm, snackbarHost, scope, back)
+            SettingsPage.BACKUP -> BackupSettingsPage(snackbarHost, scope, back)
             SettingsPage.ABOUT -> AboutSettingsPage(back)
         }
     }
@@ -210,6 +212,13 @@ private fun SettingsHome(
                             append(if (store.memoryEnabled) "注入每轮对话" else "未启用")
                         },
                         onClick = { onOpen(SettingsPage.MEMORY) }
+                    )
+                    EntryDivider()
+                    SettingsEntry(
+                        icon = Icons.Default.ImportExport,
+                        title = "备份与迁移",
+                        subtitle = "导出会话、记忆、设置与 API Key",
+                        onClick = { onOpen(SettingsPage.BACKUP) }
                     )
                 }
             }

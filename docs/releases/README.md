@@ -5,7 +5,8 @@
 ```
 docs/releases/
 ├── README.md      ← 你正在看的这份：索引 + 发布流程
-├── v2.0.0.md      ← tag v2.0.0 的 Release 正文，整段粘进 GitHub 即可
+├── v2.1.0.md      ← tag v2.1.0 的 Release 正文，整段粘进 GitHub 即可
+├── v2.0.0.md      ← 上一版
 ├── v1.11.3.md     ← 上一版
 └── v1.11.2.md     ← 再上一版
 ```
@@ -23,17 +24,17 @@ Release 正文不复述完整变更列表 —— 那是 CHANGELOG 的活。它�
 
 ## 当前版本
 
-**v2.0.0** · 2026-11-27 · versionCode 25
+**v2.1.0** · 2026-12-13 · versionCode 26
 
-> 新增 `edit` 指令：改几行就只发那几行。改动显示为红绿 diff，可一键撤销。
+> 新增导出/导入全部数据：会话、附件、技能、记忆、模型档案与 API Key 打成 zip，换机或重装后原样恢复。
 
 | 项 | 值 |
 |---|---|
-| 正文 | [`v2.0.0.md`](v2.0.0.md) |
-| 附件 | `PhoClaw-v2.0.0-debug.apk` |
-| 大小 | 19,477,324 字节（18.6 MiB） |
-| MD5 | `24da35591414d8da984596b73103ba43` |
-| SHA-256 | `5e17c884192ef6d43438922ad627df277d6e7889b63c79067aa8e7437c6144a7` |
+| 正文 | [`v2.1.0.md`](v2.1.0.md) |
+| 附件 | `PhoClaw-v2.1.0-debug.apk` |
+| 大小 | 19,678,254 字节（18.8 MiB） |
+| MD5 | `871a9886a1955c28a097ca6920e2cb10` |
+| SHA-256 | `652695cdeb353dff6a8424786975404fe1ab3b0e1d3c9dbff99a26cf2db281b8` |
 
 ---
 
@@ -41,7 +42,8 @@ Release 正文不复述完整变更列表 —— 那是 CHANGELOG 的活。它�
 
 | 版本 | 日期 | 主题 | versionCode | 正文 |
 |---|---|---|---|---|
-| **2.0.0** | 2026-11-27 | 精确替换 + 红绿 diff + 撤销 | 25 | [v2.0.0.md](v2.0.0.md) |
+| **2.1.0** | 2026-12-13 | 数据导出与导入 | 26 | [v2.1.0.md](v2.1.0.md) |
+| 2.0.0 | 2026-11-27 | 精确替换 + 红绿 diff + 撤销 | 25 | [v2.0.0.md](v2.0.0.md) |
 | 1.11.3 | 2026-11-26 | 流式 Markdown + 滚动修正 | 23 | [v1.11.3.md](v1.11.3.md) |
 | 1.11.2 | 2026-11-26 | 明文 HTTP + 报错人话化 | 22 | [v1.11.2.md](v1.11.2.md) |
 | 1.11.1 | 2026-11-26 | 提示词改为「自定义 + 自动追加」 | 21 | [v1.11.1.md](v1.11.1.md) |
@@ -77,8 +79,8 @@ Release 正文不复述完整变更列表 —— 那是 CHANGELOG 的活。它�
 `app/build.gradle.kts`：
 
 ```kotlin
-versionCode = 26          // 只增不减
-versionName = "2.0.1"
+versionCode = 27          // 只增不减
+versionName = "2.1.1"
 ```
 
 ### 2. 编译并核对
@@ -88,19 +90,19 @@ versionName = "2.0.1"
 aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk | head -2
 ```
 
-必须看到 `versionCode='26' versionName='2.0.1'` 再往下走。版本号没改对就打包，是最常见的低级错误。
+必须看到 `versionCode='27' versionName='2.1.1'` 再往下走。版本号没改对就打包，是最常见的低级错误。
 
 ### 3. 改名并算校验值
 
 ```bash
-cp app/build/outputs/apk/debug/app-debug.apk ../PhoClaw-v2.0.1-debug.apk
-md5sum    ../PhoClaw-v2.0.1-debug.apk
-sha256sum ../PhoClaw-v2.0.1-debug.apk
+cp app/build/outputs/apk/debug/app-debug.apk ../PhoClaw-v2.1.1-debug.apk
+md5sum    ../PhoClaw-v2.1.1-debug.apk
+sha256sum ../PhoClaw-v2.1.1-debug.apk
 ```
 
 ### 4. 写正文
 
-新建 `docs/releases/v2.0.1.md`，结构照 `v2.0.0.md`：
+新建 `docs/releases/v2.1.1.md`，结构照 `v2.1.0.md`：
 
 > 一句话摘要 → 亮点（讲清**为什么这么设计**）→ 修了什么 → 安装说明 → 已知限制 → 校验值
 
@@ -111,12 +113,12 @@ sha256sum ../PhoClaw-v2.0.1-debug.apk
 ### 6. 打 tag 并建 Release
 
 ```bash
-git tag -a v2.0.1 -m "v2.0.1"
+git tag -a v2.1.1 -m "v2.1.1"
 git push origin main --tags
 ```
 
-然后在 GitHub 上 **Draft a new release**：选 tag → 标题 `v2.0.1 — 主题` →
-正文粘贴 `v2.0.1.md` 全文 → 附件上传 APK → 发布。
+然后在 GitHub 上 **Draft a new release**：选 tag → 标题 `v2.1.1 — 主题` →
+正文粘贴 `v2.1.1.md` 全文 → 附件上传 APK → 发布。
 
 ### 7. 同步 `CHANGELOG.md`
 
