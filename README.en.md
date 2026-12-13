@@ -603,14 +603,15 @@ Reached via the clock icon in the chat top bar. Entries are newest-first and sho
 
 ## Download and install
 
-Don't want to build it yourself? Grab the latest `app-debug.apk` from the
+Don't want to build it yourself? Grab the latest `PhoClaw-v{version}.apk` from the
 **[Releases](https://github.com/HDCJCI/PhoClaw/releases)** page.
 
 | Item | Notes |
 |---|---|
-| Upgrading | `versionCode` only increases, so you can **install over the old build — no uninstall** |
+| Upgrading from 2.1.x or earlier | **Cannot install over.** 2.2.0 changed the signing key and the package name (`com.phoclaw.chat.debug` → `com.phoclaw.chat`). Export from the old build (Settings → Backup & Migration), install the new one, import, then uninstall the old one |
+| 2.2.0 and later | `versionCode` only increases, so you can **install over the old build — no uninstall** |
 | Downgrading | Requires uninstalling, which wipes conversations and `MEMORY.md` — back them up first |
-| Signing | **debug-signed**, for personal use only. Not for the Play Store: a debug certificate can't be used for release, and anyone with the debuggable APK can attach a debugger |
+| Signing | Project-specific key, RSA 4096 / SHA-384, valid until 2054-04-30. The keystore and its password are not in the repo |
 | First launch | Without an API key nothing will talk — see [Configuring the API](#configuring-the-api) below |
 
 ## Building
@@ -619,15 +620,21 @@ Don't want to build it yourself? Grab the latest `app-debug.apk` from the
 # Requires JDK 17+ and the Android SDK (platform 34 / build-tools 34.0.0)
 # First, copy local.properties.example to local.properties and fill in your SDK path
 export ANDROID_HOME=/path/to/android-sdk
-./gradlew assembleDebug
+
+./gradlew assembleRelease   # signed build, needs keystore.properties
+./gradlew assembleDebug     # debug build, package name gets a .debug suffix
 ```
 
-The artifact lands in `app/build/outputs/apk/debug/app-debug.apk` (about 19 MB).
+The signed APK lands in `app/build/outputs/apk/release/app-release.apk` (about 12 MB);
+the debug one in `app/build/outputs/apk/debug/app-debug.apk` (about 19 MB).
+
+> Without `keystore.properties`, `assembleRelease` **does not fail** — it silently produces an
+> unsigned APK. Always run `apksigner verify` before installing it.
 
 With Android Studio: just `Open` this directory, wait for Gradle Sync, and hit Run.
 
 > This project has been verified to compile under **Gradle 8.9 + AGP 8.5.2 + Kotlin 2.0.20 +
-> JDK 20**, producing `app-debug.apk` with package `com.phoclaw.chat`, minSdk 26 / targetSdk 34.
+> JDK 20**, producing `app-debug.apk` with package `com.phoclaw.chat.debug`, minSdk 26 / targetSdk 34.
 
 ### Requirements
 

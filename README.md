@@ -812,13 +812,14 @@ files/conversations/
 
 ## 下载与安装
 
-不想自己编译的话，直接装现成的 —— **[Releases](https://github.com/HDCJCI/PhoClaw/releases)** 页面下载最新的 `app-debug.apk`。
+不想自己编译的话，直接装现成的 —— **[Releases](https://github.com/HDCJCI/PhoClaw/releases)** 页面下载最新的 `PhoClaw-v{版本}.apk`。
 
 | 事项 | 说明 |
 |---|---|
-| 覆盖安装 | `versionCode` 只增不减，**可以直接覆盖，不用卸载旧版** |
+| 从 2.1.x 及更早升级 | **不能覆盖安装**。2.2.0 换了签名，包名也从 `com.phoclaw.chat.debug` 改为 `com.phoclaw.chat`。先在旧版「设置 → 备份与迁移」导出，装新版后导入，核对无误再卸载旧版 |
+| 2.2.0 及以后 | `versionCode` 只增不减，**可以直接覆盖，不用卸载** |
 | 降级 | 必须先卸载，那会清掉会话数据和 `MEMORY.md` —— 先备份 |
-| 签名 | **debug 签名**，仅供自己装。别上传应用商店：debug 证书不能用于发布，而且任何拿到 debuggable APK 的人都能附加调试器 |
+| 签名 | 项目专属密钥，RSA 4096 / SHA-384，有效期至 2054-04-30。密钥与口令不在仓库里 |
 | 首次启动 | 没填 API Key 对不了话，见下面的[配置 API](#配置-api) |
 
 ## 编译
@@ -827,15 +828,21 @@ files/conversations/
 # 需要 JDK 17+ 和 Android SDK (platform 34 / build-tools 34.0.0)
 # 首次使用请复制 local.properties.example 为 local.properties 并填入你的 SDK 路径
 export ANDROID_HOME=/path/to/android-sdk
-./gradlew assembleDebug
+
+./gradlew assembleRelease   # 带签名的正式包，需要 keystore.properties
+./gradlew assembleDebug     # 调试包，包名带 .debug 后缀
 ```
 
-产物在 `app/build/outputs/apk/debug/app-debug.apk`（约 18 MB）。
+正式包在 `app/build/outputs/apk/release/app-release.apk`（约 12 MB），
+调试包在 `app/build/outputs/apk/debug/app-debug.apk`（约 19 MB，含调试符号）。
+
+> 没有 `keystore.properties` 时 `assembleRelease` **不会报错**，只会静默产出未签名的包。
+> 装之前务必 `apksigner verify` 一次。
 
 用 Android Studio 的话：直接 `Open` 这个目录，等 Gradle Sync 完，点 Run 即可。
 
 > 本工程已在 **Gradle 8.9 + AGP 8.5.2 + Kotlin 2.0.20 + JDK 20** 下实际编译通过，
-> 产出 `app-debug.apk`，包名 `com.phoclaw.chat`，minSdk 26 / targetSdk 34。
+> 产出 `app-debug.apk`，包名 `com.phoclaw.chat.debug`，minSdk 26 / targetSdk 34。
 
 ### 环境要求
 
