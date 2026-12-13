@@ -497,6 +497,8 @@ class CredentialStore(context: Context) {
         editor.apply()
         // 档案缓存在内存里，不置空的话界面还会显示旧列表
         cachedProfiles = null
+        // 代理策略是全局单例，不主动推一次的话要重启应用才生效
+        ProxyHub.update(proxyConfig)
     }
 
     companion object {
@@ -514,6 +516,10 @@ class CredentialStore(context: Context) {
             KEY_MEMORY_ENABLED,
             KEY_AUTO_COMPRESS,
             KEY_KEEP_RECENT,
+            KEY_PROXY_MODE,
+            KEY_PROXY_PROTOCOL,
+            KEY_PROXY_HOST,
+            KEY_PROXY_PORT,
         )
 
         private const val PREFS_NAME = "phoclaw_secure_credentials"
