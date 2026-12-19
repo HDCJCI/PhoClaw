@@ -23,8 +23,8 @@ android {
         applicationId = "com.phoclaw.chat"
         minSdk = 26
         targetSdk = 34
-        versionCode = 29
-        versionName = "2.3.1"
+        versionCode = 30
+        versionName = "2.3.2"
     }
 
     signingConfigs {

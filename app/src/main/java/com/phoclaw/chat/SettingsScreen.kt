@@ -51,6 +51,18 @@ internal enum class SettingsPage(val title: String) {
 }
 
 /**
+ * 二级页的父级：上下文压缩与系统提示词挂在「模型与连接」下面，其余直接回首页。
+ *
+ * 首页只放「连接 / 能力 / 数据」三组目录，这两项属于「模型怎么说话」的参数，
+ * 跟档案一起放进模型页 —— 首页多了它们就回到「8 个入口要滚一屏半」的老问题。
+ */
+private fun parentOf(page: SettingsPage): SettingsPage? = when (page) {
+    SettingsPage.HOME -> null
+    SettingsPage.CONTEXT, SettingsPage.PROMPT -> SettingsPage.MODEL
+    else -> SettingsPage.HOME
+}
+
+/**
  * 设置页。
  *
  * ## 为什么要分二级
@@ -84,7 +96,9 @@ fun SettingsScreen(vm: MainViewModel) {
     // 里发起的写盘要活过子页本身，否则协程刚启动就被取消
     val scope = rememberCoroutineScope()
 
-    BackHandler(enabled = page != SettingsPage.HOME) { pageId = SettingsPage.HOME.name }
+    BackHandler(enabled = page != SettingsPage.HOME) {
+        pageId = (parentOf(page) ?: SettingsPage.HOME).name
+    }
 
     AnimatedContent(
         targetState = page,
@@ -96,7 +110,7 @@ fun SettingsScreen(vm: MainViewModel) {
         },
         label = "settings-page"
     ) { current ->
-        val back: () -> Unit = { pageId = SettingsPage.HOME.name }
+        val back: () -> Unit = { pageId = (parentOf(current) ?: SettingsPage.HOME).name }
         when (current) {
             SettingsPage.HOME -> SettingsHome(
                 vm = vm,
@@ -104,7 +118,10 @@ fun SettingsScreen(vm: MainViewModel) {
                 onOpen = { pageId = it.name }
             )
 
-            SettingsPage.MODEL -> ModelSettingsPage(vm, snackbarHost, scope, back)
+            SettingsPage.MODEL -> ModelSettingsPage(
+                vm, snackbarHost, scope, back,
+                onOpen = { pageId = it.name }
+            )
             SettingsPage.CONTEXT -> ContextSettingsPage(vm, snackbarHost, back)
             SettingsPage.PROMPT -> PromptSettingsPage(vm, snackbarHost, back)
             SettingsPage.NETWORK -> NetworkSettingsPage(vm, snackbarHost, scope, back)
@@ -180,26 +197,6 @@ private fun SettingsHome(
                         // 放进重组里会变成每帧解密
                         subtitle = remember { store.proxyConfig.describe() },
                         onClick = { onOpen(SettingsPage.NETWORK) }
-                    )
-                    EntryDivider()
-                    SettingsEntry(
-                        icon = Icons.Default.Compress,
-                        title = "上下文压缩",
-                        subtitle = buildString {
-                            append(if (store.autoCompress) "自动压缩" else "不压缩")
-                            append(" · 预算 ")
-                            append(current?.contextBudget?.toString() ?: "—")
-                            append(" token")
-                        },
-                        onClick = { onOpen(SettingsPage.CONTEXT) }
-                    )
-                    EntryDivider()
-                    SettingsEntry(
-                        icon = Icons.Default.Description,
-                        title = "系统提示词",
-                        subtitle = if (store.hasCustomSystemPrompt) "已自定义 · 工具说明仍自动追加"
-                        else "自动生成 · 跟随工具表更新",
-                        onClick = { onOpen(SettingsPage.PROMPT) }
                     )
                 }
             }
@@ -316,7 +313,7 @@ private fun WorkspaceCard(name: String?, onPick: () -> Unit) {
 }
 
 @Composable
-private fun GroupLabel(text: String) {
+internal fun GroupLabel(text: String) {
     Text(
         text,
         fontSize = 12.sp,
@@ -328,7 +325,7 @@ private fun GroupLabel(text: String) {
 /** 一组入口包成一张卡片。用 Surface 而不是 Card：Card 的默认高度和内边距
  *  会把「一组三行」撑得很松。 */
 @Composable
-private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(14.dp),
@@ -338,7 +335,7 @@ private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun EntryDivider() {
+internal fun EntryDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(start = 52.dp),
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
@@ -346,7 +343,7 @@ private fun EntryDivider() {
 }
 
 @Composable
-private fun SettingsEntry(
+internal fun SettingsEntry(
     icon: ImageVector,
     title: String,
     subtitle: String,

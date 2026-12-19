@@ -5,8 +5,9 @@
 ```
 docs/releases/
 ├── README.md      ← 你正在看的这份：索引 + 发布流程
-├── v2.3.1.md      ← tag v2.3.1 的 Release 正文，整段粘进 GitHub 即可
-├── v2.3.0.md      ← 上一版
+├── v2.3.2.md      ← tag v2.3.2 的 Release 正文，整段粘进 GitHub 即可
+├── v2.3.1.md      ← 上一版
+├── v2.3.0.md      ← 再上一版
 ├── v2.2.0.md      ← 再上一版
 ├── v2.1.0.md      ← 再上一版
 ├── v2.0.0.md      ← 再上一版
@@ -18,7 +19,7 @@ docs/releases/
 
 | 文件 | 给谁看 | 写什么 |
 |---|---|---|
-| `CHANGELOG.md` | 想查「哪一版改了什么」的人 | 全部 28 个版本，按新增 / 修复 / 变更分类，一条不落 |
+| `CHANGELOG.md` | 想查「哪一版改了什么」的人 | 全部 29 个版本，按新增 / 修复 / 变更分类，一条不落 |
 | `docs/releases/v2.0.0.md` | 打开 Releases 页面的访客 | 只讲**这一版**：亮点、升级注意、已知限制、校验值 |
 
 Release 正文不复述完整变更列表 —— 那是 CHANGELOG 的活。它回答的是「我该不该升、升了会怎样」。
@@ -27,17 +28,17 @@ Release 正文不复述完整变更列表 —— 那是 CHANGELOG 的活。它�
 
 ## 当前版本
 
-**v2.3.1** · 2026-12-13 · versionCode 29
+**v2.3.2** · 2026-12-19 · versionCode 30
 
-> 修 2.3.0 的导出盲区：备份包没带代理设置，换机导入后会静默回到「跟随系统」。
+> 设置首页从 8 个入口收到 6 个：「上下文压缩」「系统提示词」挪进「模型与连接」页。
 
 | 项 | 值 |
 |---|---|
-| 正文 | [`v2.3.1.md`](v2.3.1.md) |
-| 附件 | `PhoClaw-v2.3.1.apk` |
-| 大小 | 13,068,624 字节（12.5 MiB） |
-| MD5 | `ad33b180794a9764018eff87671a0303` |
-| SHA-256 | `160cba1a2852a30a1694ddb70c599cea4710ab9a02d5ef0a8414fa4a926c9dd2` |
+| 正文 | [`v2.3.2.md`](v2.3.2.md) |
+| 附件 | `PhoClaw-v2.3.2.apk` |
+| 大小 | 13,068,626 字节（12.5 MiB） |
+| MD5 | `ff8f98ba68637c3028a46d3251de72e6` |
+| SHA-256 | `63b1de03d471e421e42f1f8b13eeed6eaa17a66297d27b700f47880b9ac55869` |
 
 ---
 
@@ -45,7 +46,8 @@ Release 正文不复述完整变更列表 —— 那是 CHANGELOG 的活。它�
 
 | 版本 | 日期 | 主题 | versionCode | 正文 |
 |---|---|---|---|---|
-| **2.3.1** | 2026-12-13 | 备份补上代理配置 | 29 | [v2.3.1.md](v2.3.1.md) |
+| **2.3.2** | 2026-12-19 | 设置首页瘦身 | 30 | [v2.3.2.md](v2.3.2.md) |
+| 2.3.1 | 2026-12-13 | 备份补上代理配置 | 29 | [v2.3.1.md](v2.3.1.md) |
 | 2.3.0 | 2026-12-13 | 网络代理设置 | 28 | [v2.3.0.md](v2.3.0.md) |
 | 2.2.0 | 2026-12-13 | 正式签名 + 包名归位 | 27 | [v2.2.0.md](v2.2.0.md) |
 | 2.1.0 | 2026-12-13 | 数据导出与导入 | 26 | [v2.1.0.md](v2.1.0.md) |
@@ -85,8 +87,8 @@ Release 正文不复述完整变更列表 —— 那是 CHANGELOG 的活。它�
 `app/build.gradle.kts`：
 
 ```kotlin
-versionCode = 29          // 只增不减
-versionName = "2.3.1"
+versionCode = 30          // 只增不减
+versionName = "2.3.2"
 ```
 
 ### 2. 编译并核对
@@ -102,7 +104,7 @@ apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk | h
 
 必须同时确认三件事，缺一件就停下：
 
-1. `versionCode='29' versionName='2.3.1'`
+1. `versionCode='30' versionName='2.3.2'`
 2. `package: name='com.phoclaw.chat'` —— **结尾不能带 `.debug`**
 3. 签名 DN 是 `CN=PhoClaw, OU=Android, O=HDCJCI, ...`，不是 `CN=Android Debug`
 
@@ -115,16 +117,16 @@ apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk | h
 ### 3. 改名并算校验值
 
 ```bash
-cp app/build/outputs/apk/release/app-release.apk ../PhoClaw-v2.3.1.apk
-md5sum    ../PhoClaw-v2.3.1.apk
-sha256sum ../PhoClaw-v2.3.1.apk
+cp app/build/outputs/apk/release/app-release.apk ../PhoClaw-v2.3.2.apk
+md5sum    ../PhoClaw-v2.3.2.apk
+sha256sum ../PhoClaw-v2.3.2.apk
 ```
 
 文件名里不带 `-debug`，带 `-debug` 的只有历史上的旧包。
 
 ### 4. 写正文
 
-新建 `docs/releases/v2.3.1.md`，结构照 `v2.3.0.md`：
+新建 `docs/releases/v2.3.2.md`，结构照 `v2.3.0.md`：
 
 > 一句话摘要 → 亮点（讲清**为什么这么设计**）→ 修了什么 → 安装说明 → 已知限制 → 校验值
 
@@ -135,16 +137,16 @@ sha256sum ../PhoClaw-v2.3.1.apk
 ### 6. 打 tag 并建 Release
 
 ```bash
-git tag -a v2.3.1 -m "v2.3.1"
+git tag -a v2.3.2 -m "v2.3.2"
 git push origin main --tags
 ```
 
 然后建 Release：
 
 ```bash
-tail -n +3 docs/releases/v2.3.1.md > /tmp/notes.md   # 跳过标题与元信息行
-gh release create v2.3.1 --title "v2.3.1" --notes-file /tmp/notes.md \
-  --latest ../PhoClaw-v2.3.1.apk
+tail -n +3 docs/releases/v2.3.2.md > /tmp/notes.md   # 跳过标题与元信息行
+gh release create v2.3.2 --title "v2.3.2" --notes-file /tmp/notes.md \
+  --latest ../PhoClaw-v2.3.2.apk
 ```
 
 **标题只写版本号**，不写「— 主题」之类的副文案。版本主题在正文第一段讲，
@@ -161,7 +163,7 @@ Release 建完只解决了一半 —— 从 `openclaw-free.de5.net` 下载的那
 
 ```bash
 cd ../phoclaw-worker
-cp ../PhoClaw-v2.3.1.apk public/app.apk
+cp ../PhoClaw-v2.3.2.apk public/app.apk
 # 改 public/version.json 里的 version / label / notes
 CLOUDFLARE_API_TOKEN=xxx CLOUDFLARE_ACCOUNT_ID=xxx wrangler deploy
 ```
@@ -196,9 +198,9 @@ CLOUDFLARE_API_TOKEN=xxx CLOUDFLARE_ACCOUNT_ID=xxx wrangler deploy
 
 ```json
 {
-  "version": "2.3.1",
+  "version": "2.3.2",
   "file": "app.apk",
-  "label": "PhoClaw-v2.3.1.apk",
+  "label": "PhoClaw-v2.3.2.apk",
   "notes": "一句话说明"
 }
 ```
@@ -213,11 +215,11 @@ Release 正文里写 MD5 和 SHA-256，是因为 APK 走的是 HTTP 下载，没
 
 ```bash
 # Linux / macOS
-md5sum PhoClaw-v2.3.1.apk
-shasum -a 256 PhoClaw-v2.3.1.apk
+md5sum PhoClaw-v2.3.2.apk
+shasum -a 256 PhoClaw-v2.3.2.apk
 
 # Windows PowerShell
-Get-FileHash PhoClaw-v2.3.1.apk -Algorithm SHA256
+Get-FileHash PhoClaw-v2.3.2.apk -Algorithm SHA256
 ```
 
 对不上就别装 —— 要么下载断了，要么中间被换了。

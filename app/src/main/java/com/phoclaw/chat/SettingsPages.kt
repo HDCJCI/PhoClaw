@@ -62,7 +62,8 @@ internal fun ModelSettingsPage(
     vm: MainViewModel,
     snackbarHost: SnackbarHostState,
     scope: CoroutineScope,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpen: (SettingsPage) -> Unit
 ) {
     val store = vm.credentialStore
     val profileList by vm.profiles.collectAsState()
@@ -385,6 +386,32 @@ internal fun ModelSettingsPage(
             checked = showReasoning,
             onChange = { showReasoning = it }
         )
+
+        // 这两项从首页挪进来：预算本来就存在档案里，提示词也是「这个模型怎么说话」。
+        // 首页只留目录，不再为它们多摆两行。
+        SectionLabel("对话行为")
+
+        SettingsGroup {
+            SettingsEntry(
+                icon = Icons.Default.Compress,
+                title = "上下文压缩",
+                subtitle = buildString {
+                    append(if (store.autoCompress) "自动压缩" else "不压缩")
+                    append(" · 预算 ")
+                    append(current?.contextBudget?.toString() ?: "—")
+                    append(" token")
+                },
+                onClick = { onOpen(SettingsPage.CONTEXT) }
+            )
+            EntryDivider()
+            SettingsEntry(
+                icon = Icons.Default.Description,
+                title = "系统提示词",
+                subtitle = if (store.hasCustomSystemPrompt) "已自定义 · 工具说明仍自动追加"
+                else "自动生成 · 跟随工具表更新",
+                onClick = { onOpen(SettingsPage.PROMPT) }
+            )
+        }
     }
 
     /*
