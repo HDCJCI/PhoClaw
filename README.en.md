@@ -2,7 +2,7 @@
 
 An Android app that runs on your phone, holds a conversation, and reads/writes files in your workspace directly.(Just software made out of boredom)
 
-**Current version: v2.3.2** (versionCode 30)
+**Current version: v2.3.3** (versionCode 31)
 
 [中文文档](README.md) · **English** · [Changelog](CHANGELOG.md) · [Downloads](https://github.com/HDCJCI/PhoClaw/releases)
 
@@ -16,14 +16,14 @@ An Android app that runs on your phone, holds a conversation, and reads/writes f
 
 ## Version history
 
-Only the last three versions are listed here. The full record — 29 versions, split into
+Only the last three versions are listed here. The full record — 30 versions, split into
 Added / Fixed / Changed — lives in **[CHANGELOG.md](CHANGELOG.md)** (Chinese).
 
 | Version | versionCode | Changes |
 |---|---|---|
+| **2.3.3** | 31 | **Shizuku elevation.** With Shizuku installed and authorised, `shell` commands run with ADB (shell) privileges — `pm`, `am`, `settings`, `cmd` work and `/sdcard` is visible. Settings → Tools & permissions → Local commands shows the four states (not installed / not running / not authorised / authorised) with a "test (id)" button |
 | **2.3.2** | 30 | **A slimmer settings home.** Entries down from 8 to 6: "Context compression" and "System prompt" moved to a "Model behaviour" section at the bottom of the Model & connection page — the home screen is a directory again, and back from those two pages returns to the model page. Nothing else changed |
 | **2.3.1** | 29 | **Backups now carry the proxy config.** The 2.3.0 export allowlist omitted the four proxy keys (mode / protocol / host / port), so importing on a new phone silently reset the proxy to "follow system" — no error, no hint. Backups include them now and the policy applies immediately on import; old bundles still import, you just set those four by hand once |
-| **2.3.0** | 28 | **Choose your own proxy.** Settings → Network & proxy, three modes: follow system / direct / manual (HTTP or SOCKS5). Addresses are validated down to the port and you can test connectivity; all six network exits — chat, web search, web fetch, `http`, remote code execution, Markdown images — share one policy. It fixes the dead end where Clash / v2rayNG run TUN-only and never register an HTTP proxy, so the app saw "no proxy", connected directly, and the tunnel's routing rules sent the request to an unreachable node |
 
 ## What it is
 
@@ -79,7 +79,7 @@ infinite loops).
 | `delete <path>` | Delete a file or directory |
 | `run <file or language>` | **Run code** in 30+ languages. File form reads a workspace file; language form runs inline code |
 | `memory <content>` | **Cross-session memory.** No argument = show all, `forget <keyword>` = delete. Independent of the workspace |
-| `shell <command>` | **Run a system command on the phone** (pipes, redirection, `&&`), operating on the workspace directly. **Off by default**, unavailable on HarmonyOS |
+| `shell <command>` | **Run a system command on the phone** (pipes, redirection, `&&`), operating on the workspace directly. **Off by default**, unavailable on HarmonyOS; optional **Shizuku** elevation to ADB (shell) privileges |
 
 **Aliases**: `ls`=`list`, `cp`=`copy`, `mv`=`move`, `rm`/`del`=`delete`, `md`=`mkdir`,
 `grep`/`find`=`search`, `stat`=`info`.

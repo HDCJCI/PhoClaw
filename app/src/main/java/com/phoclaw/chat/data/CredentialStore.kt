@@ -285,12 +285,17 @@ class CredentialStore(context: Context) {
     val systemPrompt: String
         get() {
             val custom = customSystemPrompt
-            val flag = Triple(codeExecEnabled, shellEnabled, DeviceEnv.shellAvailable)
+            // Shizuku 提权状态会改变 shell 的说明（能用 pm / am / settings），
+            // 所以它也是缓存键的一部分
+            val flag = listOf(
+                codeExecEnabled, shellEnabled, DeviceEnv.shellAvailable, ShizukuHub.isReady()
+            )
             val section = promptSectionCache?.takeIf { promptSectionFlag == flag }
                 ?: SystemPromptBuilder.toolSection(
-                    codeExecEnabled = flag.first,
-                    shellEnabled = flag.second,
-                    shellSupported = flag.third
+                    codeExecEnabled = flag[0],
+                    shellEnabled = flag[1],
+                    shellSupported = flag[2],
+                    shizukuReady = flag[3]
                 ).also {
                     promptSectionCache = it
                     promptSectionFlag = flag
@@ -303,7 +308,7 @@ class CredentialStore(context: Context) {
     private var promptSectionCache: String? = null
 
     @Volatile
-    private var promptSectionFlag: Triple<Boolean, Boolean, Boolean>? = null
+    private var promptSectionFlag: List<Boolean>? = null
 
     /**
      * 1.11.0 及之前 `KEY_SYSTEM_PROMPT` 存的是「整份提示词」，里面已经内嵌了

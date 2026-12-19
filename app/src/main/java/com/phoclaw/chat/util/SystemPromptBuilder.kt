@@ -23,6 +23,8 @@ package com.phoclaw.chat.util
  * @param shellSupported 设备本身是否支持本机命令。鸿蒙上为 false ——
  *   这时要说的是「这设备不行」，而不是「去设置里开一下」，
  *   否则用户会跑去设置页发现根本没有这个开关。
+ * @param shizukuReady 是否已通过 Shizuku 获得 ADB（shell）权限。
+ *   为 true 时 shell 能用 pm / am / settings 这些系统命令，提示词里要告诉模型。
  */
 object SystemPromptBuilder {
 
@@ -57,8 +59,9 @@ object SystemPromptBuilder {
         custom: String = "",
         codeExecEnabled: Boolean = false,
         shellEnabled: Boolean = false,
-        shellSupported: Boolean = true
-    ): String = compose(custom, toolSection(codeExecEnabled, shellEnabled, shellSupported))
+        shellSupported: Boolean = true,
+        shizukuReady: Boolean = false
+    ): String = compose(custom, toolSection(codeExecEnabled, shellEnabled, shellSupported, shizukuReady))
 
     /** 拼接。工具段可以是缓存过的（只跟开关状态有关，与自定义内容无关）。 */
     fun compose(custom: String, toolSection: String): String {
@@ -70,7 +73,8 @@ object SystemPromptBuilder {
     fun toolSection(
         codeExecEnabled: Boolean = false,
         shellEnabled: Boolean = false,
-        shellSupported: Boolean = true
+        shellSupported: Boolean = true,
+        shizukuReady: Boolean = false
     ): String = buildString {
         appendLine(TOOL_SECTION_START)
         appendLine()
@@ -121,8 +125,16 @@ object SystemPromptBuilder {
                                         "用户要用 `shell` 时，直接说明不支持、不要尝试；" +
                                         "需要跑代码改用 `run`。"
 
-                            shellEnabled ->
-                                "「本机命令」当前**已开启**，`shell` 可以直接用。"
+                            shellEnabled -> buildString {
+                                append("「本机命令」当前**已开启**，`shell` 可以直接用。")
+                                if (shizukuReady) {
+                                    append("已通过 Shizuku 拿到 **ADB（shell）权限**：")
+                                    append("可以用 `pm`、`am`、`settings`、`cmd`、`appops` 等系统命令，也能访问 /sdcard。")
+                                    append("修改系统的命令（settings put、pm uninstall、am force-stop）仍会先弹确认。")
+                                } else {
+                                    append("当前只有应用自身权限：只能操作工作区镜像，碰不到 /sdcard，也用不了 pm / am / settings。")
+                                }
+                            }
 
                             else ->
                                 "「本机命令」当前**未开启**：`shell` 会立刻返回「命令执行未启用」。用户想让你执行命令时，" +

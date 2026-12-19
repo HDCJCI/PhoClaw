@@ -23,8 +23,8 @@ android {
         applicationId = "com.phoclaw.chat"
         minSdk = 26
         targetSdk = 34
-        versionCode = 30
-        versionName = "2.3.2"
+        versionCode = 31
+        versionName = "2.3.3"
     }
 
     signingConfigs {
@@ -95,6 +95,10 @@ dependencies {
     implementation(libs.androidx.documentfile)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.android)
+
+    // Shizuku：经 ADB 授权的 shell（uid 2000）执行本机命令
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
 
     debugImplementation(libs.androidx.ui.tooling)
 }

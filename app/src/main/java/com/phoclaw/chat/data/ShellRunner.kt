@@ -44,14 +44,22 @@ class ShellRunner(
     private val workspace: WorkspaceRepository
 ) {
 
-    /** 沙箱根目录。App 私有数据目录，卸载即清。 */
-    private val sandbox: File = File(context.filesDir, "shell")
+    private val appContext: Context = context.applicationContext
 
-    /** 工作区镜像落地的位置。也是命令的工作目录。 */
-    private val workDir: File = File(sandbox, "work")
-
-    /** 没有工作区时的家目录。 */
-    private val homeDir: File = File(sandbox, "home")
+    /**
+     * 沙箱根目录。
+     *
+     * 启用 Shizuku 时改用**外部私有目录**（`/sdcard/Android/data/<包名>/files/shell`）：
+     * 内部 `files/shell` 属主是应用 UID、权限 0700，shell（uid 2000）进不去 ——
+     * 镜像再完整，命令也 `cd` 不进去。外部私有目录应用照常能写，shell 也读得到。
+     * 没启用 Shizuku 时保持原样，不动老用户已有的东西。
+     */
+    private fun sandboxRoot(): File {
+        if (ShizukuHub.isReady()) {
+            runCatching { appContext.getExternalFilesDir("shell") }.getOrNull()?.let { return it }
+        }
+        return File(appContext.filesDir, "shell")
+    }
 
     /** 一次执行的结果。 */
     data class Result(
@@ -61,7 +69,9 @@ class ShellRunner(
         /** 本次写回工作区的文件（相对路径）。 */
         val syncedFiles: List<String>,
         /** 命令执行目录是否挂了工作区镜像。 */
-        val hasWorkspace: Boolean
+        val hasWorkspace: Boolean,
+        /** 这次是不是经 Shizuku 以 ADB（shell）权限跑的。 */
+        val viaShizuku: Boolean = false
     )
 
     /**
@@ -73,18 +83,21 @@ class ShellRunner(
      */
     suspend fun run(command: String, timeoutMs: Long = DEFAULT_TIMEOUT_MS): Result =
         withContext(Dispatchers.IO) {
+            val sandbox = sandboxRoot()
+            val workDir = File(sandbox, "work")
+            val homeDir = File(sandbox, "home")
             val dir = if (workspace.isReady) workDir else homeDir
             dir.mkdirs()
 
             // ⓪ 沙箱体积兜底。命令可以写任意大的文件（`yes > big.txt`），
             // 不清的话攒到把手机存储占满，用户只会看到「空间不足」而不知道是谁干的
-            pruneSandbox(dir)
+            pruneSandbox(dir, workDir)
 
             // ① 工作区 → 沙箱
             val stamps = if (workspace.isReady) mirrorIn(dir) else emptyMap()
 
             // ② 执行
-            val exec = execute(command, dir, timeoutMs)
+            val exec = execute(command, dir, sandbox, timeoutMs)
 
             // ③ 沙箱 → 工作区
             val synced = if (workspace.isReady) mirrorOut(dir, stamps) else emptyList()
@@ -94,17 +107,19 @@ class ShellRunner(
                 exitCode = exec.exitCode,
                 timedOut = exec.timedOut,
                 syncedFiles = synced,
-                hasWorkspace = workspace.isReady
+                hasWorkspace = workspace.isReady,
+                viaShizuku = exec.viaShizuku
             )
         }
 
     /** 把结果整理成给模型看的文本。 */
     fun formatForModel(command: String, result: Result): String = buildString {
         appendLine("$ $command")
+        val mode = if (result.viaShizuku) " · Shizuku 提权" else ""
         if (result.timedOut) {
-            appendLine("（命令超时被强制结束）")
+            appendLine("（命令超时被强制结束$mode）")
         } else {
-            appendLine("（退出码 ${result.exitCode}）")
+            appendLine("（退出码 ${result.exitCode}$mode）")
         }
         appendLine()
         if (result.output.isBlank()) {
@@ -128,7 +143,34 @@ class ShellRunner(
 
     // ---------------------------------------------------------------- 执行
 
-    private data class Exec(val output: String, val exitCode: Int, val timedOut: Boolean)
+    private data class Exec(
+        val output: String,
+        val exitCode: Int,
+        val timedOut: Boolean,
+        val viaShizuku: Boolean = false
+    )
+
+    /**
+     * 选执行者：Shizuku 可用就优先经它以 shell 身份跑，否则用普通进程。
+     *
+     * Shizuku 调用失败（服务中途死了、权限被撤、binder 异常）就落回本机执行 ——
+     * 镜像已经在同一个目录里写好了，换个执行者不影响结果。
+     */
+    private fun execute(command: String, dir: File, sandbox: File, timeoutMs: Long): Exec {
+        if (ShizukuHub.isReady()) {
+            val viaShizuku = runCatching {
+                val raw = ShizukuHub.exec(command, dir.absolutePath, timeoutMs, MAX_OUTPUT_CHARS * 2)
+                Exec(
+                    output = truncate(raw.output),
+                    exitCode = raw.exitCode,
+                    timedOut = raw.timedOut,
+                    viaShizuku = true
+                )
+            }.getOrNull()
+            if (viaShizuku != null) return viaShizuku
+        }
+        return executeLocal(command, dir, sandbox, timeoutMs)
+    }
 
     /**
      * 起进程、读输出、等超时。
@@ -137,7 +179,7 @@ class ShellRunner(
      * 满了之后进程会阻塞在 write 上，永远不退出，`waitFor` 就永远等不到 ——
      * 表现为「命令卡死」。
      */
-    private fun execute(command: String, dir: File, timeoutMs: Long): Exec {
+    private fun executeLocal(command: String, dir: File, sandbox: File, timeoutMs: Long): Exec {
         val process = ProcessBuilder("/system/bin/sh", "-c", command)
             .directory(dir)
             .redirectErrorStream(true)
@@ -219,7 +261,7 @@ class ShellRunner(
      * 只清 `work`，不动 `home` —— 没有工作区时用户可能在里面放了他自己
      * 想留住的东西。而 `work` 本身是工作区的镜像，清掉下一轮会重新同步。
      */
-    private fun pruneSandbox(dir: File) {
+    private fun pruneSandbox(dir: File, workDir: File) {
         if (dir != workDir) return
         val total = runCatching {
             dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }

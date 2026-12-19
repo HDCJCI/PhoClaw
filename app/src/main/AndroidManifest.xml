@@ -24,6 +24,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
+    <!-- Android 11+ 的包可见性：用来判断设备上装没装 Shizuku，好给出准确的提示 -->
+    <queries>
+        <package android:name="moe.shizuku.privileged.api" />
+    </queries>
+
     <application
         android:name=".PhoClawApp"
         android:allowBackup="false"
@@ -51,6 +56,18 @@
           dataSync 类型：任务是「把本地数据同步到远端 API」的语义，
           恰好对应这个类型，不需要额外申请敏感的前台服务权限。
         -->
+        <!--
+          Shizuku 的 ContentProvider。Shizuku 服务端通过它把 binder 递进来，
+          authorities 固定为 ${applicationId}.shizuku。
+        -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
         <service
             android:name=".auto.AutomationService"
             android:exported="false"

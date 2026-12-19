@@ -17,6 +17,35 @@ PhoClaw 的版本变更记录。
 
 ---
 
+## 2.3.3 — 2026-12-19
+
+**能用 Shizuku 提权跑本机命令了**
+
+原来的 `shell` 只能以应用自己的身份跑：碰不到 /sdcard，更用不了 `pm`、`am`、
+`settings` 这些系统命令 —— 那是 Android 的沙箱在拦。
+
+这一版接入了 Shizuku：装了 Shizuku 并用 ADB / 无线调试启动服务之后，到
+「设置 → 工具与权限 → 本机命令」点一下授权，之后 `shell` 命令就交给 Shizuku
+以 ADB（shell，uid 2000）权限执行。
+
+### 新增
+
+- 「本机命令」下新增 Shizuku 区块，四种状态一目了然：未安装 / 未运行 / 未授权 / 已授权
+- 已授权后可点「测一下（id）」确认身份是 `uid=2000(shell)`
+- `shell` 经 Shizuku 执行时，回给模型的输出会标注「Shizuku 提权」
+- 系统提示词同步：启用 Shizuku 时告诉模型可以用 `pm` / `am` / `settings` / `cmd` 这些系统命令
+
+### 说明
+
+- 没装 Shizuku 的用户没有任何变化，命令照旧在应用沙箱里跑
+- Shizuku 模式下沙箱改到外部私有目录（`/sdcard/Android/data/<包名>/files/shell`）——
+  shell 身份进不了应用内部的私有目录
+- Shizuku 中途挂掉或被撤权时自动落回本机执行，不会直接失败
+- Shizuku 13.x 把 `Shizuku.newProcess` 从公开 API 里拿掉了，这里直接走服务端 AIDL 的 `newProcess`
+- 删除 / 改系统的命令（`rm -rf`、`pm uninstall`、`settings put` 等）仍然先弹确认
+
+---
+
 ## 2.3.2 — 2026-12-19
 
 **设置首页瘦了一圈**

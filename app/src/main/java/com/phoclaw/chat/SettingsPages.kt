@@ -27,6 +27,7 @@ import com.phoclaw.chat.data.DeviceEnv
 import com.phoclaw.chat.data.MemoryStore
 import com.phoclaw.chat.data.ModelProfile
 import com.phoclaw.chat.data.ProxyConfig
+import com.phoclaw.chat.data.ShizukuHub
 import com.phoclaw.chat.util.BaseUrlHint
 import com.phoclaw.chat.util.SystemPromptBuilder
 import kotlinx.coroutines.CoroutineScope
@@ -888,8 +889,76 @@ internal fun ToolSettingsPage(
                         "· 没有 python / node / gcc —— 要跑真正的代码请用「代码执行」\n" +
                         "· 单条命令 30 秒超时，输出超过 8000 字符会截断\n" +
                         "· 删除类命令（rm -rf、mkfs、pm uninstall 等）会先弹确认框\n" +
-                        "· 碰不到 /sdcard 和其它应用的数据，这是系统限制，不是配置问题"
+                        "· 未启用 Shizuku 时碰不到 /sdcard 和其它应用的数据，这是系统限制，不是配置问题"
             )
+
+            HorizontalDivider()
+
+            SectionLabel("Shizuku 提权（可选）")
+
+            val shizukuState by ShizukuHub.state.collectAsState()
+            LaunchedEffect(Unit) { ShizukuHub.refresh() }
+
+            HintText(
+                "装上 Shizuku 并授权后，shell 命令会以 ADB（shell）权限执行 —— " +
+                        "能用 pm、am、settings、cmd 这些系统命令，也能看到 /sdcard。" +
+                        "不装也不影响使用，只是命令局限在应用沙箱里。"
+            )
+
+            when (shizukuState) {
+                ShizukuHub.State.GRANTED -> {
+                    HintText(
+                        "已授权 · 命令会经 Shizuku 以 ADB 权限执行",
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                val out = withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        ShizukuHub.exec("id", "/", 5_000, 2_000).output
+                                    }.getOrElse { "失败：${it.message}" }
+                                }
+                                snackbarHost.showSnackbar(out.ifBlank { "命令没有输出" })
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("测一下（id）") }
+                }
+
+                ShizukuHub.State.DENIED -> {
+                    HintText("Shizuku 正在运行，但还没给本应用授权。")
+                    Button(
+                        onClick = {
+                            if (!ShizukuHub.requestPermission()) {
+                                scope.launch { snackbarHost.showSnackbar("无法发起授权请求") }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("授权 Shizuku") }
+                }
+
+                ShizukuHub.State.NOT_RUNNING -> {
+                    HintText("装了 Shizuku，但服务没在运行。打开 Shizuku 应用启动服务后再回来。")
+                }
+
+                ShizukuHub.State.NOT_INSTALLED -> {
+                    HintText("本机没有安装 Shizuku。装上并用 ADB 或无线调试启动后，再回来这里授权。")
+                }
+            }
+
+            TextButton(
+                onClick = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/"))
+                        )
+                    }.onFailure {
+                        scope.launch { snackbarHost.showSnackbar("没有可用的浏览器，请手动访问 shizuku.rikka.app") }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Shizuku 是什么 / 怎么装", fontSize = 12.sp) }
         }
     }
 }

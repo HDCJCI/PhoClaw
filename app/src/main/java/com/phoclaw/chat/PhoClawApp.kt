@@ -18,6 +18,10 @@ class PhoClawApp : Application() {
         // 集中在启动时建一次，幂等且不会覆盖用户选择
         Notifications.ensureChannel(this)
 
+        // Shizuku 监听要看 onCreate 时机：服务在应用启动前就活着时必须靠
+        // sticky 监听立刻拿到 binder，否则要等用户去点授权按钮才会刷新状态
+        com.phoclaw.chat.data.ShizukuHub.init(this)
+
         // 冷启动时校准一次闹钟。
         //
         // BootReceiver 已经覆盖了重启与改时间的场景，这里再加一道是因为：
